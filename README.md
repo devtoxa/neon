@@ -6,6 +6,10 @@
 
 소개 페이지: https://devtoxa.github.io/neon/
 
+[![NEON 설계기 영상](https://img.youtube.com/vi/8-gbdJl-q44/maxresdefault.jpg)](https://youtu.be/8-gbdJl-q44)
+
+> ▶ [NEON 설계기 영상 보기](https://youtu.be/8-gbdJl-q44) — 설계 과정을 1분 42초 영상으로 정리했습니다.
+
 ## 이 저장소의 파일, 누가 보나요?
 
 이 저장소는 **사람이 확인하는 문서**와 **AI가 읽고 구현하는 문서**로 나뉘어 있습니다.
