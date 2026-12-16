@@ -27,6 +27,7 @@
   단, 그 레포의 비밀값·키는 복사하지 않는다.
 - BCrypt 비밀번호 해시, Stateless, JwtFilter에서 Bearer 토큰 검증.
 - Access Token 30분, Refresh Token 14일 회전(rotation).
+- 인증 경로는 /api/v1/auth/login, /api/v1/auth/refresh, /api/v1/auth/logout으로 통일한다. Refresh Token은 응답 본문이 아니라 httpOnly 쿠키(Set-Cookie, SameSite=Lax, Path=/api/v1/auth)로만 전달하고, Access Token만 응답 본문에 담아 Zustand 메모리에 보관한다. CORS allowCredentials=true, 프론트 fetch credentials: "include".
   Refresh Token은 `refresh_tokens` 테이블에 SHA-256 해시만 저장하고,
   로그아웃·계정 비활성화 시 폐기, 재사용 감지 시 전체 폐기.
 - 역할 OWNER/STAFF, `@PreAuthorize`로 엔드포인트 권한 분리.
