@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB 설계서 — NEON PROJECT</title>
+<style>
+@import url('https://unpkg.com/@kfonts/nanum-handwritting-baleunhipi/index.css');
+*{box-sizing:border-box}
+body{margin:0;font-family:'Nanum Handwritting Baleunhipi','Malgun Gothic',sans-serif;color:#111;background:#fff;font-size:22px;line-height:1.7}
+header{border-bottom:1px solid #ddd;padding:18px 24px;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+header .logo{font-size:34px;font-weight:bold;color:#111;text-decoration:none;letter-spacing:2px}
+header nav a{color:#555;text-decoration:none;margin-right:14px;font-size:20px}
+header nav a:hover{color:#000;text-decoration:underline}
+main{max-width:880px;margin:0 auto;padding:28px 24px 80px}
+h1{font-size:44px;line-height:1.3;border-bottom:3px solid #111;padding-bottom:12px}
+h2{font-size:34px;margin-top:44px;border-bottom:1px solid #ddd;padding-bottom:6px}
+h3{font-size:28px;margin-top:32px}h4{font-size:24px}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:19px}
+th,td{border:1px solid #ccc;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f3f3f3}
+code{background:#f3f3f3;border-radius:5px;padding:1px 6px;font-size:18px;font-family:Consolas,monospace}
+pre{background:#111;color:#f5f5f5;border-radius:10px;padding:16px;overflow-x:auto}
+pre code{background:none;color:inherit}
+blockquote{border-left:4px solid #111;margin:16px 0;padding:4px 16px;color:#444;background:#fafafa}
+a{color:#111}
+.back{display:inline-block;margin-bottom:8px;color:#555;text-decoration:none}
+footer{border-top:1px solid #ddd;padding:20px 24px;color:#777;font-size:19px;text-align:center}
+</style>
+</head>
+<body>
+<header><a class="logo" href="../index.html">NEON</a><nav><a href="01-PRD-기획설계서.html">PRD</a><a href="02-API-명세서.html">API 명세서</a><a href="03-화면설계서.html">화면설계서</a><a href="04-DB-설계서.html">DB 설계서</a></nav></header>
+<main>
+<a class="back" href="../index.html">← 소개 페이지로 돌아가기</a>
+<p>NEON — 전기 / 조명 / 철물 가게</p>
+<p>DB 설계서</p>
+<p>MySQL · Spring Data JPA + Lombok 자동 생성 · JWT 인증 기준</p>
+<table><tr><th>항목</th><th>내용</th></tr>
+<tr><td>문서 종류</td><td>기획·설계 문서 (구현 코드 없음)</td></tr>
+<tr><td>구현 방식</td><td>추후 OpenCode로 구현. 이 문서만 보고 엔티티를 만들 수 있게 작성</td></tr>
+<tr><td>DB</td><td>MySQL 8 (Windows 로컬에 이미 설치·설정됨, Docker 사용 안 함)</td></tr>
+<tr><td>테이블 생성</td><td>Spring Data JPA 엔티티 + Lombok으로 자동 생성 (ddl-auto: update). DDL 직접 실행 안 함</td></tr>
+<tr><td>인증</td><td>Spring Security + JWT (github.com/devtoxa/securityboard 패턴 참고, 비밀값 복사 금지)</td></tr>
+<tr><td>관련 문서</td><td>NEON PRD, API 명세서, 화면설계서</td></tr>
+</table>
+<p>2026-12-16</p>
+<h2>목차</h2>
+<ol>
+<li>DB 설계 개요</li>
+</ol>
+<ol>
+<li>ERD (테이블 관계도)</li>
+</ol>
+<ol>
+<li>테이블별 상세 설계</li>
+</ol>
+<ol>
+<li>JPA 매핑 규칙</li>
+</ol>
+<ol>
+<li>데이터 규칙</li>
+</ol>
+<ol>
+<li>초기 데이터 설계</li>
+</ol>
+<ol>
+<li>조회 설계</li>
+</ol>
+<p>부록 A. 열거형(enum) 값 목록</p>
+<p>부록 B. 구현 체크리스트 (OpenCode 전달용)</p>
+<p>목차는 제목 스타일(Heading 1~3)로 구성되어 있어 Word의 탐색 창에서 바로 이동할 수 있다.</p>
+<h2>1. DB 설계 개요</h2>
+<p>이 시스템의 데이터베이스는 MySQL 8 하나이며, 테이블은 SQL 파일을 직접 실행해 만들지 않는다. Spring Boot 백엔드의 JPA 엔티티(Lombok 사용)를 기준으로 Hibernate가 테이블을 자동 생성·변경한다. 따라서 이 문서의 표가 곧 엔티티 설계도이며, 컬럼명·타입·제약을 표 그대로 옮기면 된다.</p>
+<h3>1.1 확정 사항</h3>
+<table><tr><th>구분</th><th>확정 내용</th></tr>
+<tr><td>실행 환경</td><td>Windows 로컬 개발. Docker 사용 안 함</td></tr>
+<tr><td>MySQL</td><td>이미 설치·설정 완료. 데이터베이스 이름은 neon_inventory, 문자셋 utf8mb4</td></tr>
+<tr><td>테이블 생성</td><td>JPA 엔티티 기반 자동 생성. ddl-auto는 update 사용</td></tr>
+<tr><td>DDL 직접 실행</td><td>하지 않음. 기존 schema.sql은 참고용 원본이며 실행 대상이 아님</td></tr>
+<tr><td>구현 주체</td><td>추후 OpenCode. 이 문서는 코드 없이 설계만 담음</td></tr>
+</table>
+<h3>1.2 ddl-auto 운영 규칙</h3>
+<table><tr><th>값</th><th>동작</th><th>사용 여부</th></tr>
+<tr><td>update</td><td>없는 테이블·컬럼을 추가. 기존 데이터 유지</td><td>개발 단계 기본값. 이 프로젝트에서 사용</td></tr>
+<tr><td>create</td><td>실행할 때마다 테이블을 지우고 다시 만듦</td><td>금지 — 데이터가 전부 사라짐</td></tr>
+<tr><td>create-drop</td><td>종료 시 테이블까지 삭제</td><td>금지 — 데이터가 전부 사라짐</td></tr>
+<tr><td>validate</td><td>엔티티와 테이블이 맞는지만 검사, 변경 없음</td><td>운영(실사용) 전환 시 사용</td></tr>
+<tr><td>none</td><td>아무것도 하지 않음</td><td>마이그레이션 도구 도입 후 사용</td></tr>
+</table>
+<p>update는 컬럼 추가는 해주지만, 컬럼 삭제·타입 변경·이름 변경은 반영하지 않는다. 그런 변경이 필요하면 수동으로 처리하거나 마이그레이션 도구를 도입한다.</p>
+<p>update는 CHECK 제약과 인덱스를 엔티티 정의대로 만들어 주지 못하는 경우가 있다. 3장의 CHECK·인덱스는 엔티티에 명시하되, 생성 결과를 실제 DB에서 한 번 확인한다.</p>
+<p>NEON 실제 운영 데이터가 쌓이기 시작하면 ddl-auto를 validate로 바꾸고, 이후 스키마 변경은 Flyway 같은 마이그레이션 도구로 이력을 남기며 적용한다.</p>
+<p>주의  create / create-drop은 서버를 켤 때마다 데이터가 지워진다. 설정 파일에 이 값이 들어가지 않게 한다.</p>
+<h3>1.3 테이블 구성 요약</h3>
+<p>테이블은 총 12개다. 상품(products)과 현재 재고(inventory)가 중심이고, 판매·발주·수요예측·RAG 문서가 그 주변에 붙는다. 재고 움직임 원장(stock_movements)은 모든 재고 변동의 기록을 남기는 감사 테이블이며, refresh_tokens는 JWT 로그인 세션의 폐기·회전을 관리한다.</p>
+<table><tr><th>#</th><th>테이블</th><th>역할</th><th>주요 관계</th></tr>
+<tr><td>1</td><td>users</td><td>사장·직원 계정</td><td>판매·발주·문서의 작성자</td></tr>
+<tr><td>2</td><td>products</td><td>상품 마스터</td><td>재고와 1:1, 판매·발주·예측의 대상</td></tr>
+<tr><td>3</td><td>inventory</td><td>상품별 현재 재고</td><td>products와 1:1 (PK 공유)</td></tr>
+<tr><td>4</td><td>sales</td><td>판매 헤더 (한 번의 판매)</td><td>sale_items를 거느림</td></tr>
+<tr><td>5</td><td>sale_items</td><td>판매 상세 (상품별 수량·단가)</td><td>수요예측의 입력 데이터</td></tr>
+<tr><td>6</td><td>stock_movements</td><td>재고 움직임 원장 (수정 불가 기록)</td><td>products의 모든 변동 기록</td></tr>
+<tr><td>7</td><td>purchase_orders</td><td>발주 헤더</td><td>purchase_order_items를 거느림</td></tr>
+<tr><td>8</td><td>purchase_order_items</td><td>발주 상세 (발주량·입고량)</td><td>부분 입고 추적</td></tr>
+<tr><td>9</td><td>forecasts</td><td>수요예측 결과 (실행마다 저장)</td><td>products별 예측 이력</td></tr>
+<tr><td>10</td><td>documents</td><td>RAG 문서 메타정보</td><td>벡터는 벡터 DB에 별도 저장</td></tr>
+<tr><td>11</td><td>refresh_tokens</td><td>JWT 리프레시 토큰 (해시 저장)</td><td>users와 N:1, 로그아웃·회전 시 폐기</td></tr>
+<tr><td>12</td><td>store_settings</td><td>NEON 설정 (키-값)</td><td>독립 테이블</td></tr>
+</table>
+<h2>2. ERD (테이블 관계도)</h2>
+<p>아래 그림은 테이블 12개의 컬럼과 관계를 한 장에 담은 ERD다. 선 양끝의 숫자는 다중도(1:1, 1:N)를 뜻한다. PK는 기본키, FK는 외래키, UK는 유니크 제약을 표시한다.</p>
+<p>그림 1. NEON 재고관리 시스템 ERD (테이블 12개)</p>
+<h3>2.1 관계 목록</h3>
+<table><tr><th>관계</th><th>종류</th><th>설명</th></tr>
+<tr><td>products — inventory</td><td>1:1</td><td>상품 하나에 현재 재고 행 하나. inventory의 PK가 곧 products FK (MapsId)</td></tr>
+<tr><td>sales — sale_items</td><td>1:N</td><td>한 번의 판매에 상품 여러 줄</td></tr>
+<tr><td>products — sale_items</td><td>1:N</td><td>상품은 여러 번 팔릴 수 있음</td></tr>
+<tr><td>products — stock_movements</td><td>1:N</td><td>상품의 모든 재고 변동을 원장에 기록</td></tr>
+<tr><td>purchase_orders — purchase_order_items</td><td>1:N</td><td>발주 한 건에 상품 여러 줄</td></tr>
+<tr><td>products — purchase_order_items</td><td>1:N</td><td>상품은 여러 발주에 포함될 수 있음</td></tr>
+<tr><td>products — forecasts</td><td>1:N</td><td>예측을 실행할 때마다 결과 행 추가</td></tr>
+<tr><td>users — sales / stock_movements / purchase_orders / documents</td><td>1:N</td><td>작성자·업로더 기록 (created_by, uploaded_by)</td></tr>
+<tr><td>users — refresh_tokens</td><td>1:N</td><td>사용자별 리프레시 토큰. 로그아웃·토큰 회전 시 revoked_at 기록</td></tr>
+<tr><td>store_settings</td><td>독립</td><td>다른 테이블과 연결되지 않는 키-값 설정</td></tr>
+</table>
+<p>모든 외래키는 부모 행 삭제를 막는다(ON DELETE RESTRICT에 해당). 상품·사용자는 삭제하지 않고 비활성화하므로, 과거 판매·발주 기록이 끊기지 않는다. 자세한 규칙은 5장을 본다.</p>
+<h2>3. 테이블별 상세 설계</h2>
+<p>각 표의 컬럼명·타입·제약을 그대로 엔티티에 옮긴다. 타입은 MySQL 기준이며, JPA 필드 타입 대응은 4.2절을 본다. 금액은 모두 원 단위 정수(BIGINT)로 저장하고 소수점을 쓰지 않는다. 날짜·시각은 DATETIME, 날짜만 필요한 곳은 DATE를 쓴다.</p>
+<h3>3.1 users — 사용자</h3>
+<p>NEON 사장(OWNER)과 직원(STAFF) 계정을 담는다. 인증은 Spring Security + JWT로 하며, 사용자의 기존 레포 github.com/devtoxa/securityboard의 JWT 패턴을 참고한다. 단 그 레포의 비밀키·비밀번호·토큰 등 비밀값은 복사하지 않고 NEON용으로 새로 발급·설정한다. 비밀번호는 평문이 아닌 BCrypt 해시만 저장한다. 액세스 토큰은 DB에 저장하지 않고, 리프레시 토큰만 refresh_tokens에 해시로 저장한다. 퇴사한 직원은 삭제하지 않고 is_active를 끄며, 비활성화 시 해당 사용자의 리프레시 토큰을 전부 폐기한다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>사용자 식별자</td></tr>
+<tr><td>login_id</td><td>VARCHAR(50)</td><td>NOT NULL, 유니크</td><td>로그인 아이디</td></tr>
+<tr><td>password_hash</td><td>VARCHAR(100)</td><td>NOT NULL</td><td>BCrypt 해시 (평문 저장 금지)</td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>NOT NULL</td><td>화면 표시 이름</td></tr>
+<tr><td>role</td><td>ENUM</td><td>NOT NULL, 기본 STAFF</td><td>OWNER=사장, STAFF=직원</td></tr>
+<tr><td>is_active</td><td>TINYINT(1)</td><td>NOT NULL, 기본 1</td><td>비활성화 시 0 (삭제 대신 사용)</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>생성 시각 (공통 감사 컬럼)</td></tr>
+<tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>수정 시각 (공통 감사 컬럼)</td></tr>
+</table>
+<p>유니크 제약: login_id (uk_users_login_id). 같은 아이디로 두 계정을 만들 수 없다.</p>
+<h3>3.2 products — 상품</h3>
+<p>NEON 상품 마스터다. 카테고리는 조명·전기·철물 세 가지이며, 브랜드(brand)·모델명(model_name)·규격(spec)·보관 위치(location)로 현장에서 상품을 빠르게 찾는다. 예: 규격은 9W 주광색, 2.5SQ 100m, 30A처럼 표기하고, 보관 위치는 A-01(조명 진열대), B-03(전선 랙)처럼 적는다. 안전재고(safety_stock)와 리드타임(lead_time_days)이 부족 판정과 수요예측·발주 추천의 기준값이 된다. 단종 상품은 삭제하지 않고 is_active를 끈다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>상품 식별자</td></tr>
+<tr><td>name</td><td>VARCHAR(100)</td><td>NOT NULL</td><td>상품명</td></tr>
+<tr><td>barcode</td><td>VARCHAR(50)</td><td>NULL 허용, 유니크</td><td>바코드 (선택 입력)</td></tr>
+<tr><td>category</td><td>VARCHAR(50)</td><td>NOT NULL</td><td>카테고리: 조명 / 전기 / 철물 중 하나</td></tr>
+<tr><td>brand</td><td>VARCHAR(50)</td><td>NULL 허용</td><td>브랜드 (예: 필립스, 오스람, 국산)</td></tr>
+<tr><td>model_name</td><td>VARCHAR(100)</td><td>NULL 허용</td><td>모델명·형번</td></tr>
+<tr><td>spec</td><td>VARCHAR(100)</td><td>NULL 허용</td><td>규격 (예: 9W 주광색, 2.5SQ 100m, 30A, 6인치)</td></tr>
+<tr><td>location</td><td>VARCHAR(50)</td><td>NULL 허용</td><td>보관 위치 (예: A-01 조명 진열대, B-03 전선 랙)</td></tr>
+<tr><td>unit</td><td>VARCHAR(20)</td><td>NOT NULL, 기본 &#x27;개&#x27;</td><td>단위 (개, m, 롤, 박스, 세트)</td></tr>
+<tr><td>sale_price</td><td>BIGINT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>판매가 (원)</td></tr>
+<tr><td>purchase_price</td><td>BIGINT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>매입가 (원)</td></tr>
+<tr><td>safety_stock</td><td>INT</td><td>NOT NULL, 기본 10, CHECK ≥ 0</td><td>안전재고. 이 수량 이하이면 &#x27;부족&#x27;</td></tr>
+<tr><td>supplier_name</td><td>VARCHAR(100)</td><td>NULL 허용</td><td>거래처 이름</td></tr>
+<tr><td>lead_time_days</td><td>INT</td><td>NOT NULL, 기본 2, CHECK ≥ 0</td><td>발주 후 도착까지 일수 (예측용)</td></tr>
+<tr><td>is_active</td><td>TINYINT(1)</td><td>NOT NULL, 기본 1</td><td>비활성화 시 0</td></tr>
+<tr><td>created_at / updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>공통 감사 컬럼</td></tr>
+</table>
+<p>유니크 제약: barcode (uk_products_barcode). 바코드가 없는 상품이 여럿이어도 되도록 NULL은 중복 허용된다.</p>
+<p>인덱스: name (상품명 검색), (category, is_active) (조명/전기/철물 카테고리별 활성 상품 조회), brand (브랜드별 조회), spec (규격 검색), location (보관 위치별 조회).</p>
+<h3>3.3 inventory — 현재 재고</h3>
+<p>상품별 현재 수량을 담으며 products와 1:1이다. 기본키가 곧 상품 외래키인 공유 PK 구조라, 상품 하나에 재고 행이 두 개 생길 수 없다. 상품 등록 시 수량 0인 재고 행을 함께 만든다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>product_id</td><td>BIGINT</td><td>PK이자 FK → products.id</td><td>상품 식별자 (공유 PK)</td></tr>
+<tr><td>quantity</td><td>INT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>현재고. 음수 불가</td></tr>
+<tr><td>version</td><td>BIGINT</td><td>NOT NULL, 기본 0</td><td>낙관적 잠금 버전 (동시 수정 방지)</td></tr>
+<tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>마지막 재고 변동 시각</td></tr>
+</table>
+<p>CHECK: quantity ≥ 0. 재고보다 많이 팔려는 시도는 DB 단계에서도 막힌다.</p>
+<h3>3.4 sales — 판매</h3>
+<p>한 번의 판매(영수증 한 장)에 해당하는 헤더다. 상품별 내역은 sale_items에 들어간다. 취소된 판매는 지우지 않고 status를 CANCELLED로 바꾼다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>판매 식별자</td></tr>
+<tr><td>sold_at</td><td>DATETIME</td><td>NOT NULL, 기본 현재 시각</td><td>판매 시각</td></tr>
+<tr><td>total_amount</td><td>BIGINT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>총 판매 금액 (원)</td></tr>
+<tr><td>status</td><td>ENUM</td><td>NOT NULL, 기본 COMPLETED</td><td>COMPLETED=완료, CANCELLED=취소</td></tr>
+<tr><td>created_by</td><td>BIGINT</td><td>FK → users.id, NULL 허용</td><td>입력한 사용자</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>생성 시각</td></tr>
+</table>
+<p>인덱스: sold_at (기간별 매출 조회), created_by (담당자별 조회).</p>
+<h3>3.5 sale_items — 판매 상세</h3>
+<p>판매 한 건의 상품별 줄이다. 단가(unit_price)는 판매 당시 가격을 복사해 저장하므로, 나중에 상품 가격이 바뀌어도 과거 매출이 변하지 않는다. 이 테이블이 수요예측 AI의 핵심 입력 데이터다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>판매 상세 식별자</td></tr>
+<tr><td>sale_id</td><td>BIGINT</td><td>NOT NULL, FK → sales.id</td><td>소속 판매</td></tr>
+<tr><td>product_id</td><td>BIGINT</td><td>NOT NULL, FK → products.id</td><td>판매 상품</td></tr>
+<tr><td>quantity</td><td>INT</td><td>NOT NULL, CHECK &gt; 0</td><td>판매 수량</td></tr>
+<tr><td>unit_price</td><td>BIGINT</td><td>NOT NULL, CHECK ≥ 0</td><td>판매 당시 단가 (원)</td></tr>
+</table>
+<p>인덱스: product_id (상품별 판매 이력·예측 데이터 조회).</p>
+<h3>3.6 stock_movements — 재고 움직임 원장</h3>
+<p>재고가 변할 때마다 한 줄씩 쌓이는 원장이다. 현재 재고(inventory)만 바꾸고 기록을 남기지 않는 경로는 만들지 않는다. 기록은 수정·삭제하지 않으며, 잘못 입력했으면 반대 방향 기록을 추가해 바로잡는다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>기록 식별자</td></tr>
+<tr><td>product_id</td><td>BIGINT</td><td>NOT NULL, FK → products.id</td><td>대상 상품</td></tr>
+<tr><td>type</td><td>ENUM</td><td>NOT NULL</td><td>SALE=판매, INBOUND=입고, ADJUSTMENT=조정, RETURN=반품</td></tr>
+<tr><td>quantity_change</td><td>INT</td><td>NOT NULL, CHECK ≠ 0</td><td>변화량 (판매는 음수, 입고는 양수)</td></tr>
+<tr><td>quantity_after</td><td>INT</td><td>NOT NULL, CHECK ≥ 0</td><td>반영 후 현재고</td></tr>
+<tr><td>reason</td><td>VARCHAR(200)</td><td>NULL 허용</td><td>조정 사유 등</td></tr>
+<tr><td>reference_type</td><td>VARCHAR(30)</td><td>NULL 허용</td><td>연결 대상 종류 (SALE, PURCHASE_ORDER 등)</td></tr>
+<tr><td>reference_id</td><td>BIGINT</td><td>NULL 허용</td><td>연결 대상 id</td></tr>
+<tr><td>created_by</td><td>BIGINT</td><td>FK → users.id, NULL 허용</td><td>입력한 사용자</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>기록 시각</td></tr>
+</table>
+<p>인덱스: (product_id, created_at) (상품별 이력), created_at (기간 조회), (reference_type, reference_id) (판매·발주에서 역추적).</p>
+<p>reference_type/reference_id는 외래키가 아닌 느슨한 연결이다. 종류가 여러 테이블에 걸쳐 있어 FK로 묶지 않는다.</p>
+<h3>3.7 purchase_orders — 발주</h3>
+<p>발주 한 건의 헤더다. 작성중(DRAFT)에서 사장 승인(APPROVED)을 거쳐 입고가 진행되며, 부분 입고와 입고 완료를 상태로 구분한다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>발주 식별자</td></tr>
+<tr><td>supplier_name</td><td>VARCHAR(100)</td><td>NULL 허용</td><td>거래처 이름</td></tr>
+<tr><td>status</td><td>ENUM</td><td>NOT NULL, 기본 DRAFT</td><td>DRAFT/APPROVED/PARTIALLY_RECEIVED/RECEIVED/CANCELLED</td></tr>
+<tr><td>total_amount</td><td>BIGINT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>총 발주 금액 (원)</td></tr>
+<tr><td>ordered_at</td><td>DATETIME</td><td>NULL 허용</td><td>승인(발주 확정) 시각</td></tr>
+<tr><td>expected_date</td><td>DATE</td><td>NULL 허용</td><td>입고 예정일</td></tr>
+<tr><td>created_by</td><td>BIGINT</td><td>FK → users.id, NULL 허용</td><td>작성한 사장</td></tr>
+<tr><td>created_at / updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>공통 감사 컬럼</td></tr>
+</table>
+<p>인덱스: status (상태별 목록), created_at (최근 발주 조회).</p>
+<h3>3.8 purchase_order_items — 발주 상세</h3>
+<p>발주 한 건의 상품별 줄이다. 발주 수량과 실제 입고 수량을 따로 두어 부분 입고를 추적한다. 입고 수량은 발주 수량을 넘을 수 없다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>발주 상세 식별자</td></tr>
+<tr><td>order_id</td><td>BIGINT</td><td>NOT NULL, FK → purchase_orders.id</td><td>소속 발주</td></tr>
+<tr><td>product_id</td><td>BIGINT</td><td>NOT NULL, FK → products.id</td><td>발주 상품</td></tr>
+<tr><td>quantity</td><td>INT</td><td>NOT NULL, CHECK &gt; 0</td><td>발주 수량</td></tr>
+<tr><td>received_quantity</td><td>INT</td><td>NOT NULL, 기본 0, CHECK 0 ≤ 값 ≤ quantity</td><td>입고된 수량</td></tr>
+<tr><td>unit_cost</td><td>BIGINT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>매입 단가 (원)</td></tr>
+</table>
+<p>유니크 제약: (order_id, product_id). 같은 발주에 같은 상품을 두 줄로 넣지 않고 수량을 합친다.</p>
+<p>인덱스: product_id (상품별 발주 이력).</p>
+<h3>3.9 forecasts — 수요예측 결과</h3>
+<p>FastAPI 수요예측 서버가 계산한 결과를 실행할 때마다 한 줄씩 저장한다. 덮어쓰지 않고 쌓아야 나중에 실제 판매와 비교해 예측 정확도를 검증할 수 있다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>예측 식별자</td></tr>
+<tr><td>product_id</td><td>BIGINT</td><td>NOT NULL, FK → products.id</td><td>예측 대상 상품</td></tr>
+<tr><td>horizon_days</td><td>INT</td><td>NOT NULL, 기본 7, CHECK &gt; 0</td><td>예측 기간 (일)</td></tr>
+<tr><td>predicted_quantity</td><td>DECIMAL(10,2)</td><td>NOT NULL, CHECK ≥ 0</td><td>기간 내 예상 판매량 (소수 허용)</td></tr>
+<tr><td>stockout_date</td><td>DATE</td><td>NULL 허용</td><td>품절 예상일</td></tr>
+<tr><td>recommended_quantity</td><td>INT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>권장 발주량</td></tr>
+<tr><td>model_name</td><td>VARCHAR(50)</td><td>NULL 허용</td><td>사용 모델 (moving_average, holt 등)</td></tr>
+<tr><td>mape</td><td>DECIMAL(6,2)</td><td>NULL 허용</td><td>백테스트 오차율 (%)</td></tr>
+<tr><td>reason</td><td>VARCHAR(500)</td><td>NULL 허용</td><td>예측 근거 한 줄 (화면 표시용)</td></tr>
+<tr><td>based_on_from / based_on_to</td><td>DATE</td><td>NULL 허용</td><td>학습 데이터 기간</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>예측 실행 시각</td></tr>
+</table>
+<p>인덱스: (product_id, created_at). 상품별 최신 예측은 created_at이 가장 큰 행이다.</p>
+<h3>3.10 documents — RAG 문서</h3>
+<p>RAG 문서 Q&amp;A에 쓰는 업로드 문서의 메타정보만 담는다. 문서 조각(청크)과 벡터는 벡터 DB에 저장하고, 이 테이블은 파일 정보와 색인 상태만 관리한다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>문서 식별자</td></tr>
+<tr><td>file_name</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>서버에 저장된 파일명</td></tr>
+<tr><td>original_name</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>업로드한 원본 파일명</td></tr>
+<tr><td>file_path</td><td>VARCHAR(500)</td><td>NULL 허용</td><td>원본 파일 위치</td></tr>
+<tr><td>file_size</td><td>BIGINT</td><td>NULL 허용</td><td>파일 크기 (byte)</td></tr>
+<tr><td>mime_type</td><td>VARCHAR(100)</td><td>NULL 허용</td><td>파일 형식</td></tr>
+<tr><td>status</td><td>ENUM</td><td>NOT NULL, 기본 UPLOADED</td><td>UPLOADED=업로드됨, INDEXED=색인 완료, FAILED=실패</td></tr>
+<tr><td>chunk_count</td><td>INT</td><td>NOT NULL, 기본 0, CHECK ≥ 0</td><td>나눠진 문서 조각 수</td></tr>
+<tr><td>uploaded_by</td><td>BIGINT</td><td>FK → users.id, NULL 허용</td><td>업로드한 사장</td></tr>
+<tr><td>created_at / updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>공통 감사 컬럼</td></tr>
+</table>
+<p>인덱스: status (색인 대기·실패 문서 조회).</p>
+<h3>3.11 refresh_tokens — JWT 리프레시 토큰</h3>
+<p>Spring Security + JWT 인증에서 리프레시 토큰을 관리한다. 사용자의 기존 레포 github.com/devtoxa/securityboard의 JWT 패턴(로그인 시 액세스+리프레시 토큰 발급, 재발급 시 회전, 로그아웃 시 폐기)을 참고하되, 비밀키 등 비밀값은 복사하지 않는다. 토큰 원문은 저장하지 않고 SHA-256 해시(token_hash)만 저장하므로 DB가 유출돼도 토큰을 그대로 쓸 수 없다. 액세스 토큰은 짧은 만료로 DB에 저장하지 않는다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>PK, 자동 증가</td><td>토큰 기록 식별자</td></tr>
+<tr><td>user_id</td><td>BIGINT</td><td>NOT NULL, FK → users.id</td><td>토큰 소유 사용자</td></tr>
+<tr><td>token_hash</td><td>VARCHAR(64)</td><td>NOT NULL, 유니크</td><td>리프레시 토큰의 SHA-256 해시 (원문 저장 금지)</td></tr>
+<tr><td>expires_at</td><td>DATETIME</td><td>NOT NULL</td><td>만료 시각</td></tr>
+<tr><td>revoked_at</td><td>DATETIME</td><td>NULL 허용</td><td>폐기 시각. NULL이면 유효 (로그아웃·회전·비활성화 시 기록)</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>발급 시각</td></tr>
+</table>
+<p>유니크 제약: token_hash (uk_refresh_tokens_token_hash). 인덱스: user_id (사용자별 토큰 일괄 폐기), expires_at (만료 토큰 정리).</p>
+<p>재발급(refresh) 시 기존 토큰은 revoked_at을 기록해 폐기하고 새 토큰을 발급한다(토큰 회전). 이미 폐기된 토큰이 다시 제시되면 재사용 공격으로 보고 해당 사용자의 토큰을 전부 폐기한다.</p>
+<p>만료됐거나 폐기된 지 오래된 행은 주기적으로 삭제해도 된다. 이 테이블은 기록 보존 대상이 아니다.</p>
+<h3>3.12 store_settings — NEON 설정</h3>
+<p>NEON 설정 화면이 쓰는 키-값 테이블이다. 행 하나가 설정 하나이며, 새 설정이 필요하면 컬럼 추가 없이 행을 추가한다.</p>
+<table><tr><th>컬럼명</th><th>타입</th><th>제약</th><th>설명</th></tr>
+<tr><td>setting_key</td><td>VARCHAR(50)</td><td>PK</td><td>설정 키 (예: default_safety_stock)</td></tr>
+<tr><td>setting_value</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>설정 값 (문자열로 저장, 사용 시 변환)</td></tr>
+<tr><td>description</td><td>VARCHAR(200)</td><td>NULL 허용</td><td>설정 설명</td></tr>
+<tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>마지막 변경 시각</td></tr>
+</table>
+<p>기본 설정 3종은 6.3절을 본다.</p>
+<h2>4. JPA 매핑 규칙</h2>
+<p>구현자(OpenCode)가 엔티티를 만들 때 따라야 할 고정 규칙이다. 규칙을 미리 정해 두면 엔티티마다 방식이 달라지는 일을 막을 수 있다.</p>
+<h3>4.1 엔티티명과 테이블명 대응</h3>
+<table><tr><th>엔티티 (Java 클래스)</th><th>테이블</th><th>비고</th></tr>
+<tr><td>User</td><td>users</td><td>user는 예약어와 겹칠 수 있어 테이블명은 복수형 users</td></tr>
+<tr><td>Product</td><td>products</td><td></td></tr>
+<tr><td>Inventory</td><td>inventory</td><td>Product와 1:1, 공유 PK</td></tr>
+<tr><td>Sale</td><td>sales</td><td></td></tr>
+<tr><td>SaleItem</td><td>sale_items</td><td></td></tr>
+<tr><td>StockMovement</td><td>stock_movements</td><td>원장. 수정 메서드 만들지 않음</td></tr>
+<tr><td>PurchaseOrder</td><td>purchase_orders</td><td></td></tr>
+<tr><td>PurchaseOrderItem</td><td>purchase_order_items</td><td></td></tr>
+<tr><td>Forecast</td><td>forecasts</td><td></td></tr>
+<tr><td>Document</td><td>documents</td><td></td></tr>
+<tr><td>RefreshToken</td><td>refresh_tokens</td><td>JWT 리프레시 토큰 해시. security 패키지 소속</td></tr>
+<tr><td>StoreSetting</td><td>store_settings</td><td>키-값. PK가 문자열</td></tr>
+</table>
+<p>기본 패키지는 com.neon.inventory이며, 엔티티는 com.neon.inventory.domain, JWT·Spring Security 관련 클래스(UserDetails, 토큰 발급·검증, 필터)는 com.neon.inventory.security에 둔다. RefreshToken 엔티티는 domain에 두되 사용은 security에서 한다.</p>
+<p>테이블명과 컬럼명은 엔티티에 명시적으로 지정한다. 자동 네이밍 전략에만 맡기면 이름이 예상과 달라질 수 있다.</p>
+<p>컬럼명은 snake_case, Java 필드명은 camelCase로 대응시킨다. 예: safety_stock과 safetyStock.</p>
+<h3>4.2 타입 대응</h3>
+<table><tr><th>DB 타입</th><th>Java 타입</th><th>적용 예</th></tr>
+<tr><td>BIGINT (PK·금액)</td><td>Long</td><td>id, sale_price, total_amount</td></tr>
+<tr><td>INT (수량·일수)</td><td>Integer</td><td>quantity, safety_stock, lead_time_days</td></tr>
+<tr><td>VARCHAR(n)</td><td>String (길이 n 지정)</td><td>name, barcode, reason</td></tr>
+<tr><td>TINYINT(1)</td><td>boolean</td><td>is_active</td></tr>
+<tr><td>DATETIME</td><td>LocalDateTime</td><td>created_at, sold_at, ordered_at</td></tr>
+<tr><td>DATE</td><td>LocalDate</td><td>expected_date, stockout_date</td></tr>
+<tr><td>DECIMAL(10,2) / (6,2)</td><td>BigDecimal</td><td>predicted_quantity, mape</td></tr>
+<tr><td>ENUM</td><td>Java enum (STRING 저장)</td><td>role, status, type</td></tr>
+</table>
+<h3>4.3 enum은 문자열로 저장</h3>
+<p>모든 enum은 순서 번호(ORDINAL)가 아닌 이름 문자열(STRING)로 저장한다. 순서 번호로 저장하면 나중에 enum 중간에 값을 끼워 넣는 순간 기존 데이터의 의미가 전부 어긋난다. 저장되는 문자열은 부록 A의 값 그대로이며, 컬럼 길이는 가장 긴 값(PARTIALLY_RECEIVED 등)이 들어가게 잡는다.</p>
+<h3>4.4 연관관계 방향과 fetch</h3>
+<table><tr><th>연관관계</th><th>방향</th><th>fetch</th><th>비고</th></tr>
+<tr><td>Inventory → Product</td><td>단방향 1:1 (MapsId)</td><td>LAZY</td><td>Inventory의 PK가 Product FK. Product 쪽에서 Inventory를 참조할 필요가 생기면 양방향으로 확장</td></tr>
+<tr><td>SaleItem → Sale, Product</td><td>단방향 N:1</td><td>LAZY</td><td>Sale에서 상세 목록이 필요하면 양방향 1:N 추가, cascade는 Sale→SaleItem만</td></tr>
+<tr><td>StockMovement → Product, User</td><td>단방향 N:1</td><td>LAZY</td><td>원장은 조회 중심</td></tr>
+<tr><td>PurchaseOrderItem → PurchaseOrder, Product</td><td>단방향 N:1</td><td>LAZY</td><td>발주에서 상세 목록이 필요하면 양방향 1:N 추가</td></tr>
+<tr><td>Forecast → Product</td><td>단방향 N:1</td><td>LAZY</td><td></td></tr>
+<tr><td>Sale / PurchaseOrder / Document → User</td><td>단방향 N:1</td><td>LAZY</td><td>작성자 참조</td></tr>
+</table>
+<p>모든 연관관계의 fetch는 LAZY로 한다. EAGER는 쓰지 않는다. 목록 조회에서 연관 데이터가 필요하면 fetch join이나 DTO 조회로 해결한다.</p>
+<p>cascade는 부모-자식 수명이 같은 경우(Sale→SaleItem, PurchaseOrder→PurchaseOrderItem)에만 PERSIST·MERGE 범위로 제한한다. REMOVE cascade와 orphanRemoval은 쓰지 않는다 — 기록은 삭제하지 않는 것이 원칙이기 때문이다.</p>
+<p>외래키 컬럼명(product_id, sale_id 등)은 조인 컬럼에 명시한다.</p>
+<h3>4.5 Inventory 공유 PK (MapsId)</h3>
+<p>Inventory는 자체 id를 만들지 않는다. Product 연관관계에 MapsId를 적용해 product_id가 기본키이자 외래키가 되게 한다. 상품 등록 시 Product와 Inventory(수량 0)를 같은 트랜잭션에서 함께 저장한다.</p>
+<h3>4.6 낙관적 잠금 (version)</h3>
+<p>inventory.version에 @Version을 적용한다. 두 사람이 동시에 같은 상품 재고를 바꾸면 나중에 저장하는 쪽에서 충돌 예외가 발생하고, 서비스 계층에서 재시도하거나 사용자에게 알린다. 재고 수량은 동시 수정이 잦은 값이므로 이 장치를 빼지 않는다.</p>
+<h3>4.7 공통 감사 컬럼</h3>
+<p>created_at / updated_at이 있는 테이블(users, products, purchase_orders, documents)은 공통 상위 클래스(BaseTimeEntity)로 묶고 JPA Auditing으로 자동 기록한다.</p>
+<p>created_at만 있는 테이블(sales, stock_movements, forecasts)과 updated_at만 있는 테이블(inventory, store_settings)은 해당 컬럼만 둔다.</p>
+<p>created_at은 한 번 기록되면 수정되지 않게 한다(updatable = false).</p>
+<h3>4.8 Lombok 사용 규칙</h3>
+<table><tr><th>적용</th><th>규칙</th></tr>
+<tr><td>@Getter</td><td>모든 엔티티에 적용</td></tr>
+<tr><td>@Setter</td><td>엔티티에 쓰지 않음. 상태 변경은 의미 있는 메서드로 (예: 재고 차감, 발주 승인)</td></tr>
+<tr><td>@NoArgsConstructor</td><td>JPA용 기본 생성자는 protected 접근으로 제한</td></tr>
+<tr><td>@Builder / 생성자</td><td>생성은 빌더 또는 정적 팩토리 메서드로. 필수값은 생성 시점에 받음</td></tr>
+<tr><td>@ToString</td><td>연관관계 필드는 제외 (순환 참조·LAZY 로딩 방지)</td></tr>
+<tr><td>@EqualsAndHashCode</td><td>엔티티에 무분별하게 적용하지 않음. 필요하면 id 기준으로만</td></tr>
+<tr><td>@Data</td><td>엔티티에 쓰지 않음 (Setter·ToString·Equals가 한꺼번에 열림)</td></tr>
+</table>
+<h3>4.9 JWT · Spring Security 엔티티 규칙</h3>
+<p>인증 방식은 github.com/devtoxa/securityboard 패턴을 참고한 JWT + Spring Security다. 구조와 흐름만 참고하고, JWT 비밀키·DB 비밀번호 등 비밀값은 그 레포에서 복사하지 않으며 환경 변수로 새로 설정한다.</p>
+<p>User 엔티티가 UserDetails와 연결된다. role(OWNER/STAFF)이 권한(authority)으로 매핑되며, is_active가 false면 로그인과 토큰 재발급을 모두 거부한다.</p>
+<p>RefreshToken은 token_hash 유니크 제약과 user_id·expires_at 인덱스를 엔티티에 명시한다. 토큰 원문 필드를 엔티티에 만들지 않는다.</p>
+<p>로그아웃, 토큰 회전, 사용자 비활성화, 비밀번호 변경 시 해당 리프레시 토큰의 revoked_at을 기록한다. 액세스 토큰은 DB에 저장하지 않으므로 즉시 폐기할 수 없고, 짧은 만료 시간으로 위험을 제한한다.</p>
+<p>FastAPI 수요예측 서버와 RAG 호출은 Spring Boot를 경유한다. 브라우저가 FastAPI를 직접 호출하지 않으며, JWT 검증은 Spring Boot 한 곳에서만 한다.</p>
+<h3>4.10 제약·인덱스 반영</h3>
+<p>유니크 제약(uk_users_login_id, uk_products_barcode, uk_order_items_order_product, uk_refresh_tokens_token_hash)과 인덱스는 엔티티의 테이블 정의에 이름까지 명시한다.</p>
+<p>CHECK 제약(재고 음수 불가 등)은 엔티티에 명시하되, ddl-auto: update가 실제로 생성했는지 첫 실행 후 DB에서 확인한다. 생성되지 않았다면 서비스 계층 검증이 1차 방어선이 되도록 한다.</p>
+<p>NOT NULL과 기본값은 컬럼 정의에 명시한다. 기본값은 DB 기본값과 엔티티 필드 초기값을 함께 맞춰 둔다.</p>
+<h2>5. 데이터 규칙</h2>
+<p>테이블 구조만큼 중요한 것이 데이터를 다루는 규칙이다. 아래 규칙은 서비스 계층에서 반드시 지켜야 하며, DB 제약은 마지막 방어선이다.</p>
+<h3>5.1 재고는 음수가 될 수 없다</h3>
+<p>판매 수량이 현재고보다 많으면 판매 등록 자체를 거부한다. 부분 차감은 없다.</p>
+<p>inventory.quantity의 CHECK(≥ 0)와 stock_movements.quantity_after의 CHECK(≥ 0)가 DB 단계에서도 막는다.</p>
+<p>재고 차감·증가는 inventory 갱신과 stock_movements 기록을 같은 트랜잭션에서 처리한다. 둘 중 하나만 반영되는 상태는 없어야 한다.</p>
+<h3>5.2 모든 재고 변동은 원장에 남긴다</h3>
+<table><tr><th>상황</th><th>type</th><th>quantity_change</th><th>reference</th></tr>
+<tr><td>판매 등록</td><td>SALE</td><td>음수 (−판매 수량)</td><td>SALE / sales.id</td></tr>
+<tr><td>발주 입고</td><td>INBOUND</td><td>양수 (+입고 수량)</td><td>PURCHASE_ORDER / purchase_orders.id</td></tr>
+<tr><td>실사 조정·파손 등</td><td>ADJUSTMENT</td><td>양수 또는 음수</td><td>없음 (reason에 사유 필수)</td></tr>
+<tr><td>반품</td><td>RETURN</td><td>양수 (+반품 수량)</td><td>SALE / 원래 sales.id</td></tr>
+<tr><td>판매 취소</td><td>RETURN 또는 ADJUSTMENT</td><td>양수 (되돌림)</td><td>SALE / 취소한 sales.id</td></tr>
+</table>
+<p>quantity_after에는 반영 후 현재고를 그대로 기록한다. 원장만 봐도 시점별 재고를 복원할 수 있어야 한다.</p>
+<p>원장 기록은 수정·삭제하지 않는다. 잘못 입력했으면 반대 방향 기록을 추가하고 reason에 정정 사유를 남긴다.</p>
+<p>ADJUSTMENT는 사장 권한으로만 가능하고 reason 입력을 필수로 한다.</p>
+<h3>5.3 삭제 대신 비활성화</h3>
+<p>상품(products)과 사용자(users)는 행을 삭제하지 않는다. is_active를 0으로 바꿔 목록·선택에서만 숨긴다.</p>
+<p>과거 판매·발주·원장 기록이 상품·사용자를 참조하고 있어, 삭제하면 이력이 끊긴다. 외래키도 부모 삭제를 막도록 설계되어 있다.</p>
+<p>판매 취소와 발주 취소도 행 삭제가 아니라 status 변경(CANCELLED)으로 처리한다.</p>
+<p>문서(documents) 삭제 시에는 벡터 DB의 청크도 함께 지워야 한다. 이 동기화는 서비스 계층 책임이다.</p>
+<p>예외로 refresh_tokens의 만료·폐기 행은 삭제할 수 있다. 인증 기록 보존이 필요하면 삭제 주기를 길게 잡는다.</p>
+<h3>5.4 금액과 수량의 스냅샷</h3>
+<p>sale_items.unit_price와 purchase_order_items.unit_cost는 거래 당시 단가를 복사해 저장한다. 상품 마스터 가격이 바뀌어도 과거 기록은 변하지 않는다.</p>
+<p>sales.total_amount와 purchase_orders.total_amount는 상세 합계와 항상 일치해야 한다. 상세 변경 시 같은 트랜잭션에서 다시 계산한다.</p>
+<p>금액은 원 단위 정수(Long)로만 다룬다. 부동소수점 타입은 금액에 쓰지 않는다.</p>
+<h3>5.5 상태 전이 규칙</h3>
+<table><tr><th>대상</th><th>허용 전이</th><th>금지</th></tr>
+<tr><td>sales.status</td><td>COMPLETED → CANCELLED</td><td>취소된 판매를 다시 완료로 되돌리기 (새 판매로 등록)</td></tr>
+<tr><td>purchase_orders.status</td><td>DRAFT → APPROVED → PARTIALLY_RECEIVED → RECEIVED, 각 단계에서 CANCELLED 가능 (입고 전만)</td><td>RECEIVED 이후 변경, 입고 시작 후 취소</td></tr>
+<tr><td>documents.status</td><td>UPLOADED → INDEXED 또는 FAILED, FAILED → 재시도 시 UPLOADED</td><td>INDEXED 문서를 다시 업로드 상태로 되돌리기</td></tr>
+</table>
+<p>발주 입고 시 received_quantity를 누적하고, 전 품목이 다 들어오면 RECEIVED, 일부만 들어오면 PARTIALLY_RECEIVED로 바꾼다. 입고 수량이 발주 수량을 넘는 입력은 거부한다.</p>
+<h2>6. 초기 데이터 설계</h2>
+<p>테이블이 자동 생성된 뒤 처음 들어가야 할 데이터와 넣는 방법을 정한다. 방법은 설계만 하고, 실제 구현 방식은 OpenCode가 이 절을 보고 정한다.</p>
+<h3>6.1 사장 계정</h3>
+<p>최초 실행 시 OWNER 계정이 하나도 없으면 초기 사장 계정을 만든다. 로그인 아이디와 초기 비밀번호는 환경 변수나 설정 파일에서 읽고, 코드에 하드코딩하지 않는다.</p>
+<p>비밀번호는 BCrypt 해시로 변환해 password_hash에 저장한다.</p>
+<p>초기 비밀번호로 로그인하면 비밀번호 변경을 유도한다. 이미 OWNER가 있으면 다시 만들지 않는다(중복 생성 방지).</p>
+<h3>6.2 샘플 상품 (NEON 12종)</h3>
+<p>개발·시연용 샘플은 NEON의 실제 취급 품목으로 구성한다. 상품마다 inventory 행(초기 수량)과, 초기 수량이 있으면 INBOUND 원장 기록을 함께 만든다. 거래처는 조명 도매, 전기 자재상, 철물 도매 세 곳으로 나눈다.</p>
+<table><tr><th>카테고리</th><th>상품</th><th>규격(spec)</th><th>단위</th><th>거래처</th><th>보관 위치</th></tr>
+<tr><td>조명</td><td>LED전구</td><td>9W 주광색</td><td>개</td><td>조명 도매</td><td>A-01</td></tr>
+<tr><td>조명</td><td>LED형광등</td><td>20W</td><td>개</td><td>조명 도매</td><td>A-02</td></tr>
+<tr><td>조명</td><td>다운라이트</td><td>6인치</td><td>개</td><td>조명 도매</td><td>A-03</td></tr>
+<tr><td>조명</td><td>센서등</td><td>현관용</td><td>개</td><td>조명 도매</td><td>A-03</td></tr>
+<tr><td>전기</td><td>HIV전선</td><td>2.5SQ 100m</td><td>롤</td><td>전기 자재상</td><td>B-01</td></tr>
+<tr><td>전기</td><td>2구 콘센트</td><td>매입형</td><td>개</td><td>전기 자재상</td><td>B-02</td></tr>
+<tr><td>전기</td><td>스위치</td><td>2로 1구</td><td>개</td><td>전기 자재상</td><td>B-02</td></tr>
+<tr><td>전기</td><td>누전차단기</td><td>30A</td><td>개</td><td>전기 자재상</td><td>B-03</td></tr>
+<tr><td>전기</td><td>멀티탭</td><td>6구 1.5m</td><td>개</td><td>전기 자재상</td><td>B-04</td></tr>
+<tr><td>철물</td><td>나사못</td><td>4x32mm</td><td>박스</td><td>철물 도매</td><td>C-01</td></tr>
+<tr><td>철물</td><td>실리콘</td><td>백색 270ml</td><td>개</td><td>철물 도매</td><td>C-02</td></tr>
+<tr><td>철물</td><td>절연테이프</td><td>19mm 흑색</td><td>개</td><td>철물 도매</td><td>C-03</td></tr>
+</table>
+<p>샘플 데이터는 개발 프로필에서만 넣고, 실제 운영 DB에는 들어가지 않게 분리한다.</p>
+<p>이미 상품이 존재하면 샘플을 다시 넣지 않는다. 재실행해도 중복되지 않아야 한다.</p>
+<p>브랜드·모델명은 샘플에서 비워 두거나 예시값으로 채우며, 실제 상품 등록 시 입력한다.</p>
+<h3>6.3 설정 기본값</h3>
+<table><tr><th>setting_key</th><th>기본값</th><th>설명</th></tr>
+<tr><td>default_safety_stock</td><td>10</td><td>상품 등록 시 안전재고 기본값</td></tr>
+<tr><td>default_lead_time_days</td><td>2</td><td>거래처 리드타임 기본값 (일)</td></tr>
+<tr><td>forecast_horizon_days</td><td>7</td><td>수요예측 기간 기본값 (일)</td></tr>
+</table>
+<p>애플리케이션 시작 시 위 키가 없으면 기본값으로 채운다. 이미 값이 있으면 덮어쓰지 않는다. 설정값은 문자열로 저장되므로, 읽을 때 숫자로 변환하고 변환 실패 시 기본값을 쓰는 방어 로직을 둔다.</p>
+<h3>6.4 넣는 방법 (설계안)</h3>
+<table><tr><th>방법</th><th>용도</th><th>비고</th></tr>
+<tr><td>애플리케이션 시작 시 초기화 로직</td><td>사장 계정, 설정 기본값</td><td>존재 여부를 확인하고 없을 때만 삽입. 별도 SQL 파일 실행 불필요</td></tr>
+<tr><td>개발 프로필 전용 초기화</td><td>샘플 상품·초기 재고</td><td>운영 환경과 분리</td></tr>
+<tr><td>수동 입력 (화면)</td><td>실제 상품·직원 계정</td><td>사장 계정으로 로그인 후 등록</td></tr>
+</table>
+<p>주의  초기 데이터를 SQL 파일로 직접 실행하는 방식은 쓰지 않는다. 테이블 자체가 JPA로 자동 생성되므로, 데이터도 애플리케이션이 책임진다.</p>
+<h2>7. 조회 설계</h2>
+<p>자주 쓰는 조회는 DB 뷰를 만들지 않고 서비스 계층의 쿼리(JPQL·QueryDSL·네이티브 쿼리 중 구현자가 선택)로 처리한다. 뷰는 JPA 자동 생성 대상이 아니어서, 뷰에 의존하면 테이블 생성 방식과 어긋나기 때문이다. 아래는 조회별 계산 규칙이다.</p>
+<h3>7.1 재고 상태 계산 (정상 / 부족 / 품절)</h3>
+<table><tr><th>상태</th><th>조건</th><th>화면 색상 (화면설계서 기준)</th></tr>
+<tr><td>품절</td><td>현재고 = 0</td><td>빨강</td></tr>
+<tr><td>부족</td><td>0 &lt; 현재고 ≤ 안전재고(safety_stock)</td><td>주황</td></tr>
+<tr><td>정상</td><td>현재고 &gt; 안전재고</td><td>초록</td></tr>
+</table>
+<p>상태는 저장하지 않고 조회할 때마다 현재고와 안전재고로 계산한다. 저장하면 재고 변동 때마다 같이 갱신해야 해 어긋날 위험이 있다.</p>
+<p>재고 행이 없는 상품은 현재고 0(품절)으로 취급한다. 원칙적으로 상품 등록 시 재고 행을 함께 만들므로 발생하지 않아야 한다.</p>
+<h3>7.2 발주 필요 목록</h3>
+<p>대상: 활성 상품(is_active = 1) 중 상태가 부족 또는 품절인 상품.</p>
+<p>정렬: 품절 먼저, 그다음 현재고가 안전재고에 비해 적은 순. 화면에서 정렬을 바꿀 수 있게 한다.</p>
+<p>함께 보여줄 값: 현재고, 안전재고, 거래처, 리드타임, 최신 예측의 권장 발주량(있을 때).</p>
+<p>사이드바 알림 배지 숫자는 이 목록의 건수와 같다.</p>
+<h3>7.3 대시보드 집계</h3>
+<table><tr><th>지표</th><th>계산 기준</th></tr>
+<tr><td>오늘 매출</td><td>sales 중 status = COMPLETED이고 sold_at이 오늘인 건의 total_amount 합계</td></tr>
+<tr><td>오늘 판매 건수</td><td>같은 조건의 건수</td></tr>
+<tr><td>부족·품절 상품 수</td><td>7.2절 발주 필요 목록 건수 (부족/품절 구분 표시)</td></tr>
+<tr><td>입고 대기 발주</td><td>purchase_orders 중 status가 APPROVED 또는 PARTIALLY_RECEIVED인 건수</td></tr>
+<tr><td>최근 재고 변동</td><td>stock_movements를 created_at 내림차순으로 최근 N건</td></tr>
+<tr><td>품절 임박 상품</td><td>최신 forecasts의 stockout_date가 가까운 순 (예측이 있는 상품만)</td></tr>
+</table>
+<h3>7.4 목록 조회 공통 규칙</h3>
+<p>상품 목록: 활성 상품 기본 표시, 상품명·바코드·브랜드·모델명·규격 검색, 카테고리(조명/전기/철물)·보관 위치·상태 필터. 페이지네이션 적용.</p>
+<p>판매 이력: 기간(sold_at) 필터, 취소 건 포함 여부를 선택 가능하게 한다. 매출 집계에서는 취소 건을 제외한다.</p>
+<p>원장 조회: 상품별·기간별·종류(type)별 필터. 최신순 정렬.</p>
+<p>예측 조회: 상품별 최신 1건을 기본으로 보여주고, 이력은 별도로 조회한다.</p>
+<p>N+1 조회가 생기지 않게 목록 쿼리는 필요한 연관 데이터를 fetch join이나 DTO 프로젝션으로 한 번에 가져온다.</p>
+<h2>부록 A. 열거형(enum) 값 목록</h2>
+<table><tr><th>enum</th><th>사용 테이블.컬럼</th><th>값</th></tr>
+<tr><td>Role</td><td>users.role</td><td>OWNER (사장), STAFF (직원)</td></tr>
+<tr><td>SaleStatus</td><td>sales.status</td><td>COMPLETED (완료), CANCELLED (취소)</td></tr>
+<tr><td>MovementType</td><td>stock_movements.type</td><td>SALE (판매), INBOUND (입고), ADJUSTMENT (조정), RETURN (반품)</td></tr>
+<tr><td>OrderStatus</td><td>purchase_orders.status</td><td>DRAFT (작성중), APPROVED (승인), PARTIALLY_RECEIVED (부분입고), RECEIVED (입고완료), CANCELLED (취소)</td></tr>
+<tr><td>DocumentStatus</td><td>documents.status</td><td>UPLOADED (업로드됨), INDEXED (색인완료), FAILED (실패)</td></tr>
+<tr><td>Category (값 목록)</td><td>products.category</td><td>조명, 전기, 철물 — 문자열로 저장. enum으로 구현하면 LIGHTING/ELECTRICAL/HARDWARE에 한글 표시명을 매핑</td></tr>
+</table>
+<p>모든 enum은 이름 문자열로 저장한다(4.3절). 값을 추가할 때는 기존 값의 이름을 바꾸지 않는다. 이름 변경은 기존 데이터와 어긋난다.</p>
+<h2>부록 B. 구현 체크리스트 (OpenCode 전달용)</h2>
+<p>구현을 맡길 때 이 문서를 함께 전달하고, 아래 항목이 지켜졌는지 확인한다.</p>
+<p>엔티티 12개가 3장 표의 컬럼·타입·제약과 일치하는가</p>
+<p>ddl-auto가 update인가 (create/create-drop이 아닌가)</p>
+<p>enum이 전부 STRING 저장인가</p>
+<p>연관관계 fetch가 전부 LAZY인가, REMOVE cascade가 없는가</p>
+<p>Inventory가 MapsId 공유 PK이고 상품 등록 시 함께 생성되는가</p>
+<p>inventory.version에 낙관적 잠금이 적용됐는가</p>
+<p>재고 변동 시 inventory 갱신과 stock_movements 기록이 한 트랜잭션인가</p>
+<p>재고 음수·입고 초과 입력이 거부되는가</p>
+<p>상품·사용자 삭제가 비활성화로 처리되는가</p>
+<p>초기 사장 계정과 설정 기본값이 없을 때만 생성되는가 (재실행 시 중복 없음)</p>
+<p>패키지가 com.neon.inventory이고 security 클래스가 com.neon.inventory.security에 있는가</p>
+<p>JWT 비밀키 등 비밀값이 securityboard 레포에서 복사되지 않고 환경 변수로 설정됐는가</p>
+<p>리프레시 토큰이 해시로만 저장되고, 로그아웃·회전·비활성화 시 폐기되는가</p>
+<p>products에 brand·model_name·spec·location이 있고 카테고리 값이 조명/전기/철물로 제한되는가</p>
+<p>첫 실행 후 실제 DB에서 테이블 12개, 유니크 제약, 인덱스, CHECK 생성 여부를 확인했는가</p>
+</main>
+<footer>NEON PROJECT — 전기/조명/철물 가게 재고관리 시스템 설계</footer>
+</body>
+</html>
