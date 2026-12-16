@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<rect width="1200" height="700" fill="white"/><rect width="1200" height="70" fill="#0f234b"/>
+<text x="30" y="45" font-size="28" font-weight="bold" fill="white">NEON 전체 프로젝트 구조</text>
+<text x="1170" y="45" font-size="28" font-weight="bold" fill="#ffc83c" text-anchor="end">NEON</text>
+<g font-size="20" fill="#0f234b" text-anchor="middle">
+<rect x="40" y="140" width="240" height="160" rx="14" fill="#dcf5f5" stroke="#0096a0" stroke-width="3"/>
+<text x="160" y="200" font-weight="bold">Next.js</text><text x="160" y="235">Zustand · Tailwind</text><text x="160" y="265">localhost:3000</text>
+<rect x="380" y="120" width="320" height="200" rx="14" fill="#fff3dc" stroke="#f59614" stroke-width="3"/>
+<text x="540" y="175" font-weight="bold">Spring Boot 서버 1</text><text x="540" y="210">JWT + Spring Security</text><text x="540" y="240">상품·재고·판매·발주</text><text x="540" y="270">JPA + Lombok</text>
+<rect x="800" y="140" width="320" height="160" rx="14" fill="#ebf2fa" stroke="#0f234b" stroke-width="3"/>
+<text x="960" y="200" font-weight="bold">MySQL</text><text x="960" y="235">neon_inventory</text><text x="960" y="265">테이블 12개 자동 생성</text>
+<rect x="380" y="420" width="320" height="160" rx="14" fill="#ebe6fa" stroke="#6e50b4" stroke-width="3"/>
+<text x="540" y="480" font-weight="bold">FastAPI 서버 2 (AI)</text><text x="540" y="515">수요예측 · RAG Q&amp;A</text><text x="540" y="545">외부 비공개</text>
+<rect x="800" y="420" width="320" height="160" rx="14" fill="#ebf2fa" stroke="#0f234b" stroke-width="3"/>
+<text x="960" y="480" font-weight="bold">벡터 DB · LLM</text><text x="960" y="515">규격서·안전수칙</text><text x="960" y="545">검색·답변</text></g>
+<g stroke="#0f234b" stroke-width="3"><line x1="280" y1="220" x2="378" y2="220"/><line x1="700" y1="220" x2="798" y2="220"/>
+<line x1="540" y1="320" x2="540" y2="418"/><line x1="700" y1="500" x2="798" y2="500"/></g>
+<text x="600" y="655" font-size="20" font-weight="bold" fill="#0f234b" text-anchor="middle">프론트 → Spring만 호출 / FastAPI는 Spring만 호출 / Windows 로컬 직접 실행</text></svg>

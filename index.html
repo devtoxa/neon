@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON — 전기·조명·철물 가게 재고관리 시스템 설계문서</title>
+<meta name="description" content="전기/조명/철물 가게 NEON의 재고관리 시스템 설계문서 소개. PRD, API 명세서, 화면설계서, DB 설계서.">
+<style>
+:root{--navy:#0f1e3d;--neon:#22d3ee;--ink:#1f2937;--muted:#6b7280;--bg:#f6f8fb;--card:#fff;--line:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+header{background:var(--navy);color:#fff;padding:56px 20px 48px;text-align:center}
+.logo{font-size:52px;font-weight:800;letter-spacing:6px;color:var(--neon);text-shadow:0 0 18px rgba(34,211,238,.55)}
+header p{margin:10px 0 0;color:#cbd5e1;font-size:17px}
+main{max-width:960px;margin:0 auto;padding:36px 20px 64px}
+h2{font-size:22px;margin:40px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.card a{color:#0284c7;font-weight:600;text-decoration:none}.card a:hover{text-decoration:underline}
+.tag{display:inline-block;background:#ecfeff;color:#0e7490;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{background:#f1f5f9}tr:last-child td{border-bottom:none}
+.arch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.arch img{max-width:100%;height:auto}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:16px 18px;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 20px}
+code{background:#eef2f7;border-radius:6px;padding:1px 6px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NEON</div>
+  <p>전기 · 조명 · 철물 가게 재고관리 시스템 설계문서</p>
+  <p style="font-size:14px">재고·판매·발주에 수요예측 AI와 문서 Q&amp;A(RAG)를 더한 가게 운영 시스템</p>
+</header>
+<main>
+  <h2>문서 소개</h2>
+  <div class="grid">
+    <div class="card"><span class="tag">01 · PRD</span><h3>PRD·기획설계서</h3>
+      <p>요구사항, 역할·권한, 업무 흐름, Use Case, JWT 인증 흐름, ERD, 인수 조건과 구현 단계.</p>
+      <a href="docs/01-PRD-기획설계서.md">문서 읽기 →</a></div>
+    <div class="card"><span class="tag">02 · API</span><h3>API 명세서</h3>
+      <p>공개 API 34개, JWT + Spring Security 인증, OWNER/STAFF 권한표, Spring ↔ FastAPI 내부 API.</p>
+      <a href="docs/02-API-명세서.md">문서 읽기 →</a></div>
+    <div class="card"><span class="tag">03 · 화면</span><h3>화면설계서</h3>
+      <p>화면 13개 와이어프레임, 조명/전기/철물 카테고리와 규격 검색, Zustand 상태 설계.</p>
+      <a href="docs/03-화면설계서.md">문서 읽기 →</a></div>
+    <div class="card"><span class="tag">04 · DB</span><h3>DB 설계서</h3>
+      <p>ERD와 테이블 12개 상세, 상품 브랜드·규격·보관 위치, JPA + Lombok 매핑 규칙.</p>
+      <a href="docs/04-DB-설계서.md">문서 읽기 →</a></div>
+  </div>
+
+  <h2>시스템 구조</h2>
+  <div class="arch"><img src="architecture.svg" alt="NEON 전체 프로젝트 구조도"></div>
+  <p>프론트엔드는 Spring Boot만 호출하고, FastAPI는 Spring Boot만 호출합니다.
+  재고 변경은 Spring Boot에서만 일어나며, AI는 추천·답변만 하고 발주 확정은 사장이 승인합니다.</p>
+
+  <h2>기술 스택</h2>
+  <table>
+    <tr><th>구분</th><th>기술</th><th>역할</th></tr>
+    <tr><td>프론트엔드</td><td>Next.js · Zustand · Tailwind CSS</td><td>재고·판매·발주 화면</td></tr>
+    <tr><td>서버 1 (메인)</td><td>Spring Boot · Spring Security + JWT · JPA + Lombok</td><td>인증, 상품, 재고, 판매·입출고, 발주</td></tr>
+    <tr><td>서버 2 (AI)</td><td>FastAPI</td><td>수요예측, RAG 문서 Q&amp;A</td></tr>
+    <tr><td>데이터베이스</td><td>MySQL (<code>neon_inventory</code>)</td><td>테이블은 JPA 엔티티로 자동 생성</td></tr>
+    <tr><td>실행 환경</td><td>Windows 로컬 (Docker 없음)</td><td>각 서버 직접 실행</td></tr>
+  </table>
+
+  <h2>구현 단계</h2>
+  <div class="steps">
+    <div class="card"><h3>1단계</h3><p>JWT 인증, 재고, 판매·입출고, 권한, 대시보드</p></div>
+    <div class="card"><h3>2단계</h3><p>발주 관리와 수요예측 AI (품절 예상일·권장 발주량)</p></div>
+    <div class="card"><h3>3단계</h3><p>RAG 문서 Q&amp;A (규격서·차단기 용량표·전기 안전수칙, 출처와 안전 고지 필수)</p></div>
+  </div>
+
+  <h2>문서 패키지</h2>
+  <div class="note">
+    이 페이지는 소개용입니다. 사람 확인용 <strong>설계문서(Word)</strong>와
+    OpenCode 구현용 <strong>구현문서(AGENTS.md + 마크다운)</strong>는 각각 압축 파일로 따로 관리합니다.
+    구현은 OpenCode로 단계별로 진행하며, 각 단계마다 PRD 인수 조건을 확인합니다.
+  </div>
+</main>
+<footer>NEON — 전기 · 조명 · 철물 · 설계문서 소개 페이지</footer>
+</body>
+</html>
