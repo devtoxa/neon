@@ -179,7 +179,7 @@ refresh_tokens 테이블은 JPA 엔티티로 자동 생성되며, 토큰 원문�
 
 계정 비활성화: 비활성 사용자는 로그인과 재발급이 모두 거부된다. JWT 필터가 사용자 활성 상태도 확인하므로 기존 Access Token도 즉시 사용할 수 없다.
 
-프론트엔드 저장: Access Token은 Zustand 메모리 상태를 기본으로 하고, Refresh Token은 화면 새로고침 복원이 필요할 때만 최소 범위로 보관한다. 토큰을 URL 쿼리나 로그에 남기지 않는다.
+프론트엔드 저장: Access Token은 Zustand 메모리 상태에만 보관한다(localStorage 금지). Refresh Token은 httpOnly 쿠키로만 전달·보관하며 자바스크립트로 읽지 않는다. 쿠키 속성: httpOnly, SameSite=Lax, Path=/api/v1/auth, Windows 로컬(http://localhost)에서는 Secure 끔, HTTPS 운영 시 켬. Spring CORS는 http://localhost:3000에 allowCredentials=true, 프론트 fetch는 credentials: "include"를 사용한다. 토큰을 URL 쿼리나 로그에 남기지 않는다.
 
 ### 2.4 OWNER·STAFF 권한표
 
@@ -280,7 +280,7 @@ Bearer 토큰 방식이므로 세션 쿠키를 사용하지 않고 CSRF는 비�
 | --- | --- |
 | POST /api/v1/auth/login | 공개 |
 
-아이디와 비밀번호를 BCrypt 해시와 대조하고 Access Token(30분)과 Refresh Token(14일)을 발급한다. Refresh Token 원문은 응답으로만 전달하고 서버에는 해시만 저장한다. 비활성화된 계정은 로그인할 수 없다.
+아이디와 비밀번호를 BCrypt 해시와 대조하고 Access Token(30분)과 Refresh Token(14일)을 발급한다. Access Token만 응답 본문으로 전달하고, Refresh Token은 Set-Cookie(httpOnly) 헤더로만 전달한다. 서버에는 Refresh Token 해시만 저장한다. 비활성화된 계정은 로그인할 수 없다.
 
 요청 파라미터·바디
 
@@ -296,7 +296,7 @@ Bearer 토큰 방식이므로 세션 쿠키를 사용하지 않고 CSRF는 비�
 
 응답 예시
 
-| {"success":true,"data":{   "accessToken":"eyJhbGciOi...",   "refreshToken":"eyJhbGciOi...",   "tokenType":"Bearer",   "accessTokenExpiresIn":1800,   "refreshTokenExpiresIn":1209600,   "user":{"id":1,"loginId":"owner","name":"사장","role":"OWNER"} },"error":null} |
+| {"success":true,"data":{   "accessToken":"eyJhbGciOi...",   "tokenType":"Bearer",   "accessTokenExpiresIn":1800,   "refreshTokenExpiresIn":1209600,   "user":{"id":1,"loginId":"owner","name":"사장","role":"OWNER"} },"error":null} |
 | --- |
 
 주요 에러: 401 아이디·비밀번호 불일치(UNAUTHORIZED) · 401 비활성화된 계정(UNAUTHORIZED)
@@ -307,22 +307,22 @@ Bearer 토큰 방식이므로 세션 쿠키를 사용하지 않고 CSRF는 비�
 | --- | --- |
 | POST /api/v1/auth/refresh | Refresh Token 보유자 |
 
-유효한 Refresh Token을 확인하고 기존 토큰을 폐기한 뒤 새 Access Token과 새 Refresh Token을 발급한다(회전). 이미 폐기된 토큰이 다시 오면 해당 사용자의 유효한 Refresh Token을 모두 폐기한다. 비활성 사용자는 재발급받을 수 없다.
+요청 쿠키의 Refresh Token을 확인하고 기존 토큰을 폐기한 뒤 새 Access Token(응답 본문)과 새 Refresh Token(Set-Cookie httpOnly)을 발급한다(회전). 요청 본문은 없다. 이미 폐기된 토큰이 다시 오면 해당 사용자의 유효한 Refresh Token을 모두 폐기한다. 비활성 사용자는 재발급받을 수 없다.
 
 요청 파라미터·바디
 
 | 이름 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
-| refreshToken | string | 필수 | 로그인 또는 직전 재발급에서 받은 Refresh Token |
+| (쿠키) refreshToken | string | 필수 | 로그인 또는 직전 재발급에서 Set-Cookie로 받은 httpOnly 쿠키. 브라우저가 자동 전송 |
 
 요청 예시
 
-| {"refreshToken":"eyJhbGciOi..."} |
+| (요청 본문 없음, 쿠키 자동 전송) |
 | --- |
 
 응답 예시
 
-| {"success":true,"data":{   "accessToken":"eyJhbGciOi...",   "refreshToken":"eyJhbGciOi...",   "tokenType":"Bearer",   "accessTokenExpiresIn":1800,   "refreshTokenExpiresIn":1209600,   "user":{"id":1,"loginId":"owner","name":"사장","role":"OWNER"} },"error":null} |
+| {"success":true,"data":{   "accessToken":"eyJhbGciOi...",   "tokenType":"Bearer",   "accessTokenExpiresIn":1800,   "refreshTokenExpiresIn":1209600,   "user":{"id":1,"loginId":"owner","name":"사장","role":"OWNER"} },"error":null} |
 | --- |
 
 주요 에러: 401 만료·폐기·재사용된 Refresh Token(INVALID_REFRESH_TOKEN) · 401 비활성화된 계정
@@ -333,17 +333,17 @@ Bearer 토큰 방식이므로 세션 쿠키를 사용하지 않고 CSRF는 비�
 | --- | --- |
 | POST /api/v1/auth/logout | Refresh Token 보유자 |
 
-제시된 Refresh Token의 해시 기록을 폐기한다. Access Token은 서버에 저장하지 않으므로 프론트엔드가 즉시 삭제한다. 이미 폐기된 토큰이어도 로그아웃 흐름을 막지 않는다.
+쿠키로 제시된 Refresh Token의 해시 기록을 폐기하고, 서버가 쿠키를 만료시킨다(Max-Age=0). Access Token은 서버에 저장하지 않으므로 프론트엔드가 즉시 삭제한다. 이미 폐기된 토큰이어도 로그아웃 흐름을 막지 않는다. 요청 본문은 없다.
 
 요청 파라미터·바디
 
 | 이름 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
-| refreshToken | string | 필수 | 폐기할 Refresh Token |
+| (쿠키) refreshToken | string | 필수 | 폐기할 Refresh Token이 담긴 httpOnly 쿠키 |
 
 요청 예시
 
-| {"refreshToken":"eyJhbGciOi..."} |
+| (요청 본문 없음, 쿠키 자동 전송) |
 | --- |
 
 응답 예시
@@ -351,7 +351,7 @@ Bearer 토큰 방식이므로 세션 쿠키를 사용하지 않고 CSRF는 비�
 | {"success":true,"data":{"loggedOut":true},"error":null} |
 | --- |
 
-주요 에러: 400 Refresh Token 누락
+주요 에러: 쿠키가 없거나 폐기된 토큰이어도 성공 응답(로그아웃 흐름 유지)
 
 #### 4.1.4 내 정보 조회
 

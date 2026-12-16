@@ -160,7 +160,7 @@ footer{border-top:1px solid #ddd;padding:20px 24px;color:#777;font-size:19px;tex
 <p>재사용 탐지: 이미 폐기된 Refresh Token이 다시 제시되면 탈취 가능성을 보고 해당 사용자의 유효한 Refresh Token을 모두 폐기한 뒤 401을 반환한다.</p>
 <p>로그아웃: 제시된 Refresh Token 기록을 폐기한다. 이미 폐기됐거나 없는 토큰이어도 화면 흐름을 막지 않도록 성공 응답을 반환할 수 있다.</p>
 <p>계정 비활성화: 비활성 사용자는 로그인과 재발급이 모두 거부된다. JWT 필터가 사용자 활성 상태도 확인하므로 기존 Access Token도 즉시 사용할 수 없다.</p>
-<p>프론트엔드 저장: Access Token은 Zustand 메모리 상태를 기본으로 하고, Refresh Token은 화면 새로고침 복원이 필요할 때만 최소 범위로 보관한다. 토큰을 URL 쿼리나 로그에 남기지 않는다.</p>
+<p>프론트엔드 저장: Access Token은 Zustand 메모리 상태에만 보관한다(localStorage 금지). Refresh Token은 httpOnly 쿠키로만 전달·보관하며 자바스크립트로 읽지 않는다. 쿠키 속성: httpOnly, SameSite=Lax, Path=/api/v1/auth, Windows 로컬(http://localhost)에서는 Secure 끔, HTTPS 운영 시 켬. Spring CORS는 http://localhost:3000에 allowCredentials=true, 프론트 fetch는 credentials: &quot;include&quot;를 사용한다. 토큰을 URL 쿼리나 로그에 남기지 않는다.</p>
 <h3>2.4 OWNER·STAFF 권한표</h3>
 <table><tr><th>기능</th><th>OWNER(사장)</th><th>STAFF(직원)</th></tr>
 <tr><td>로그인·내 정보·토큰 재발급·로그아웃</td><td>가능</td><td>가능</td></tr>
@@ -235,7 +235,7 @@ footer{border-top:1px solid #ddd;padding:20px 24px;color:#777;font-size:19px;tex
 <table><tr><th>메서드·경로</th><th>권한</th></tr>
 <tr><td>POST /api/v1/auth/login</td><td>공개</td></tr>
 </table>
-<p>아이디와 비밀번호를 BCrypt 해시와 대조하고 Access Token(30분)과 Refresh Token(14일)을 발급한다. Refresh Token 원문은 응답으로만 전달하고 서버에는 해시만 저장한다. 비활성화된 계정은 로그인할 수 없다.</p>
+<p>아이디와 비밀번호를 BCrypt 해시와 대조하고 Access Token(30분)과 Refresh Token(14일)을 발급한다. Access Token만 응답 본문으로 전달하고, Refresh Token은 Set-Cookie(httpOnly) 헤더로만 전달한다. 서버에는 Refresh Token 해시만 저장한다. 비활성화된 계정은 로그인할 수 없다.</p>
 <p>요청 파라미터·바디</p>
 <table><tr><th>이름</th><th>타입</th><th>필수</th><th>설명</th></tr>
 <tr><td>loginId</td><td>string</td><td>필수</td><td>로그인 아이디</td></tr>
@@ -245,41 +245,41 @@ footer{border-top:1px solid #ddd;padding:20px 24px;color:#777;font-size:19px;tex
 <table><tr><th>{&quot;loginId&quot;:&quot;owner&quot;,&quot;password&quot;:&quot;********&quot;}</th></tr>
 </table>
 <p>응답 예시</p>
-<table><tr><th>{&quot;success&quot;:true,&quot;data&quot;:{   &quot;accessToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;refreshToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;tokenType&quot;:&quot;Bearer&quot;,   &quot;accessTokenExpiresIn&quot;:1800,   &quot;refreshTokenExpiresIn&quot;:1209600,   &quot;user&quot;:{&quot;id&quot;:1,&quot;loginId&quot;:&quot;owner&quot;,&quot;name&quot;:&quot;사장&quot;,&quot;role&quot;:&quot;OWNER&quot;} },&quot;error&quot;:null}</th></tr>
+<table><tr><th>{&quot;success&quot;:true,&quot;data&quot;:{   &quot;accessToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;tokenType&quot;:&quot;Bearer&quot;,   &quot;accessTokenExpiresIn&quot;:1800,   &quot;refreshTokenExpiresIn&quot;:1209600,   &quot;user&quot;:{&quot;id&quot;:1,&quot;loginId&quot;:&quot;owner&quot;,&quot;name&quot;:&quot;사장&quot;,&quot;role&quot;:&quot;OWNER&quot;} },&quot;error&quot;:null}</th></tr>
 </table>
 <p>주요 에러: 401 아이디·비밀번호 불일치(UNAUTHORIZED) · 401 비활성화된 계정(UNAUTHORIZED)</p>
 <h4>4.1.2 토큰 재발급</h4>
 <table><tr><th>메서드·경로</th><th>권한</th></tr>
 <tr><td>POST /api/v1/auth/refresh</td><td>Refresh Token 보유자</td></tr>
 </table>
-<p>유효한 Refresh Token을 확인하고 기존 토큰을 폐기한 뒤 새 Access Token과 새 Refresh Token을 발급한다(회전). 이미 폐기된 토큰이 다시 오면 해당 사용자의 유효한 Refresh Token을 모두 폐기한다. 비활성 사용자는 재발급받을 수 없다.</p>
+<p>요청 쿠키의 Refresh Token을 확인하고 기존 토큰을 폐기한 뒤 새 Access Token(응답 본문)과 새 Refresh Token(Set-Cookie httpOnly)을 발급한다(회전). 요청 본문은 없다. 이미 폐기된 토큰이 다시 오면 해당 사용자의 유효한 Refresh Token을 모두 폐기한다. 비활성 사용자는 재발급받을 수 없다.</p>
 <p>요청 파라미터·바디</p>
 <table><tr><th>이름</th><th>타입</th><th>필수</th><th>설명</th></tr>
-<tr><td>refreshToken</td><td>string</td><td>필수</td><td>로그인 또는 직전 재발급에서 받은 Refresh Token</td></tr>
+<tr><td>(쿠키) refreshToken</td><td>string</td><td>필수</td><td>로그인 또는 직전 재발급에서 Set-Cookie로 받은 httpOnly 쿠키. 브라우저가 자동 전송</td></tr>
 </table>
 <p>요청 예시</p>
-<table><tr><th>{&quot;refreshToken&quot;:&quot;eyJhbGciOi...&quot;}</th></tr>
+<table><tr><th>(요청 본문 없음, 쿠키 자동 전송)</th></tr>
 </table>
 <p>응답 예시</p>
-<table><tr><th>{&quot;success&quot;:true,&quot;data&quot;:{   &quot;accessToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;refreshToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;tokenType&quot;:&quot;Bearer&quot;,   &quot;accessTokenExpiresIn&quot;:1800,   &quot;refreshTokenExpiresIn&quot;:1209600,   &quot;user&quot;:{&quot;id&quot;:1,&quot;loginId&quot;:&quot;owner&quot;,&quot;name&quot;:&quot;사장&quot;,&quot;role&quot;:&quot;OWNER&quot;} },&quot;error&quot;:null}</th></tr>
+<table><tr><th>{&quot;success&quot;:true,&quot;data&quot;:{   &quot;accessToken&quot;:&quot;eyJhbGciOi...&quot;,   &quot;tokenType&quot;:&quot;Bearer&quot;,   &quot;accessTokenExpiresIn&quot;:1800,   &quot;refreshTokenExpiresIn&quot;:1209600,   &quot;user&quot;:{&quot;id&quot;:1,&quot;loginId&quot;:&quot;owner&quot;,&quot;name&quot;:&quot;사장&quot;,&quot;role&quot;:&quot;OWNER&quot;} },&quot;error&quot;:null}</th></tr>
 </table>
 <p>주요 에러: 401 만료·폐기·재사용된 Refresh Token(INVALID_REFRESH_TOKEN) · 401 비활성화된 계정</p>
 <h4>4.1.3 로그아웃</h4>
 <table><tr><th>메서드·경로</th><th>권한</th></tr>
 <tr><td>POST /api/v1/auth/logout</td><td>Refresh Token 보유자</td></tr>
 </table>
-<p>제시된 Refresh Token의 해시 기록을 폐기한다. Access Token은 서버에 저장하지 않으므로 프론트엔드가 즉시 삭제한다. 이미 폐기된 토큰이어도 로그아웃 흐름을 막지 않는다.</p>
+<p>쿠키로 제시된 Refresh Token의 해시 기록을 폐기하고, 서버가 쿠키를 만료시킨다(Max-Age=0). Access Token은 서버에 저장하지 않으므로 프론트엔드가 즉시 삭제한다. 이미 폐기된 토큰이어도 로그아웃 흐름을 막지 않는다. 요청 본문은 없다.</p>
 <p>요청 파라미터·바디</p>
 <table><tr><th>이름</th><th>타입</th><th>필수</th><th>설명</th></tr>
-<tr><td>refreshToken</td><td>string</td><td>필수</td><td>폐기할 Refresh Token</td></tr>
+<tr><td>(쿠키) refreshToken</td><td>string</td><td>필수</td><td>폐기할 Refresh Token이 담긴 httpOnly 쿠키</td></tr>
 </table>
 <p>요청 예시</p>
-<table><tr><th>{&quot;refreshToken&quot;:&quot;eyJhbGciOi...&quot;}</th></tr>
+<table><tr><th>(요청 본문 없음, 쿠키 자동 전송)</th></tr>
 </table>
 <p>응답 예시</p>
 <table><tr><th>{&quot;success&quot;:true,&quot;data&quot;:{&quot;loggedOut&quot;:true},&quot;error&quot;:null}</th></tr>
 </table>
-<p>주요 에러: 400 Refresh Token 누락</p>
+<p>주요 에러: 쿠키가 없거나 폐기된 토큰이어도 성공 응답(로그아웃 흐름 유지)</p>
 <h4>4.1.4 내 정보 조회</h4>
 <table><tr><th>메서드·경로</th><th>권한</th></tr>
 <tr><td>GET /api/v1/auth/me</td><td>공통</td></tr>
