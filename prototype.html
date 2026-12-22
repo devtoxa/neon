@@ -1,0 +1,106 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;font-family:'Poor Story',sans-serif;background:#fafafa;color:#111}
+header{height:56px;background:#111;color:#fff;display:flex;align-items:center;gap:20px;padding:0 20px}
+header b{letter-spacing:2px}header button{background:none;border:0;color:#fff;font:inherit;cursor:pointer;font-size:18px}
+header button.on{text-decoration:underline}
+.wrap{display:grid;grid-template-columns:190px 1fr;min-height:calc(100vh - 100px)}
+nav{border-right:1px solid #ddd;padding:16px}nav div{padding:9px 10px;cursor:pointer}nav div:hover{background:lightgray}nav div.on{background:#FFD54F}
+main{padding:22px}h1{margin:0 0 16px;font-size:28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card,.box{background:#fff;border:1px solid #111;padding:16px}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #ddd;padding:9px;text-align:left}
+input,select{padding:9px;font:inherit;border:1px solid #999}
+button.act{padding:9px 14px;border:1px solid #111;background:#111;color:#fff;cursor:pointer;font:inherit}
+button.ghost{background:#fff;color:#111}
+.chat{position:fixed;right:20px;bottom:64px;width:330px;background:#fff;border:2px solid #111;display:none;z-index:30}
+.chat.open{display:block}.chat h3{margin:0;padding:12px;background:#111;color:#fff}
+.msgs{height:220px;overflow:auto;padding:12px}.msgs p{margin:6px 0}
+.chat form{display:flex}.chat input{flex:1;border:0;border-top:1px solid #ddd}
+.fab{position:fixed;right:20px;bottom:64px;z-index:31}
+footer{height:44px;background:#eee;border-top:1px solid #ccc;display:flex;align-items:center;padding:0 16px}
+#clock{margin-left:auto;text-align:right;line-height:1.15;font-size:14px}
+@media(max-width:700px){.wrap{grid-template-columns:1fr}nav{display:flex;flex-wrap:wrap;border-right:0}}
+body.admin .card,body.admin table,body.admin .side button{background:#111;color:#fff;border-color:#fff}body.admin .side button:hover,body.admin .card:hover{background:#333}
+</style></head><body>
+<header><b style="cursor:pointer" onclick="document.getElementById('chooseMode').style.display='flex'">[ NEON ]</b><button id="tabAdmin" class="on" onclick="mode('admin')">관리자</button><button id="tabUser" onclick="mode('user')">사용자</button><span id="who" style="margin-left:auto">[Admin]</span><span style="font-size:22px;color:#fff;filter:grayscale(1) brightness(10)">👤</span></header>
+<div class="wrap"><nav id="nav"></nav><div id="chooseMode" style="position:fixed;inset:0;background:#fff;display:flex;gap:20px;align-items:center;justify-content:center;z-index:99"><button class="act" style="background:#111;color:#fff;padding:30px 50px;font-size:24px" onclick="choose('admin')">관리자</button><button class="act" style="padding:30px 50px;font-size:24px" onclick="choose('user')">사용자</button></div><main><h1 id="title"></h1><div id="view"></div></main></div>
+<button class="act fab" style="background:#111;color:#fff;border:2px solid #111" onclick="document.querySelector('.chat').classList.toggle('open')">챗봇</button>
+<div class="chat"><h3>NEON 챗봇</h3><div class="msgs" id="msgs"><p>안녕하세요. 상품·재고·주문을 물어보세요.</p></div>
+<form onsubmit="return ask(event)"><input id="q" placeholder="예: LED 재고"><button class="act">전송</button></form></div>
+<footer><b style="cursor:pointer" onclick="document.getElementById('chooseMode').style.display='flex'">[ NEON ]</b><span id="clock"></span></footer>
+<script>
+const products=[
+{id:1,name:'LED 전구 9W',cat:'조명',brand:'필립스',stock:128,safety:30,price:4500,loc:'A-1'},
+{id:2,name:'LED 형광등 20W',cat:'조명',brand:'오스람',stock:18,safety:30,price:8900,loc:'A-2'},
+{id:3,name:'차단기 20A',cat:'전기',brand:'LS',stock:64,safety:20,price:12000,loc:'B-1'},
+{id:4,name:'전선 2.5sq 100m',cat:'전기',brand:'대한전선',stock:9,safety:10,price:68000,loc:'B-2'},
+{id:5,name:'방수 조명 IP65',cat:'조명',brand:'NEON',stock:42,safety:15,price:23000,loc:'A-3'},
+{id:6,name:'나사 세트',cat:'철물',brand:'NEON',stock:300,safety:50,price:3500,loc:'C-1'}];
+let orders=[
+{no:'20261222-001',item:'LED 전구 9W x10',state:'접수',total:45000},
+{no:'20261222-002',item:'차단기 20A x2',state:'준비 중',total:24000},
+{no:'20261221-009',item:'방수 조명 IP65 x1',state:'완료',total:23000}];
+const events=[
+{title:'연말 조명 세일',desc:'LED 전 상품 20% 할인',period:'12/22 ~ 12/31',color:'#111'},
+{title:'차단기 교체 상담',desc:'무료 점검 상담',period:'상시',color:'#444'},
+{title:'방수 조명 특가',desc:'욕실 조명 15% 할인',period:'12/22 ~ 1/5',color:'#777'}];
+const lives=[
+{title:'LED 조명 라이브 특가',host:'NEON',viewers:128,state:'LIVE'},
+{title:'차단기 교체 Q&A',host:'NEON 전기',viewers:54,state:'LIVE'},
+{title:'방수 조명 설치 방송',host:'NEON',viewers:0,state:'예정 19:00'}];
+let cart=[],curMode='admin',cur='대시보드';
+const menus={admin:['대시보드','상품','재고','판매','발주/입고','주문','수요예측','고객센터','이벤트 관리','설정'],
+user:['대시보드','상품','이벤트','라이브','상품추천','주문/배송 조회','리뷰','찜한 상품','고객문의','프로필','구독 관리']};
+const won=n=>n.toLocaleString()+'원';
+function choose(m){document.getElementById('chooseMode').style.display='none';mode(m);}
+function mode(m){curMode=m;cur=menus[m][0];
+document.getElementById('tabAdmin').className=m==='admin'?'on':'';
+document.getElementById('tabUser').className=m==='user'?'on':'';
+document.body.className=m;document.body.style.background='#fff';document.body.style.color='#111';document.getElementById('who').textContent=m==='admin'?'[Admin]':'[User]';render();}
+function go(m){cur=m;render();}
+function table(head,rows){return '<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.join('')+'</table>';}
+function render(){
+document.getElementById('nav').innerHTML=menus[curMode].map(m=>`<div class="${m===cur?'on':''}" onclick="go('${m}')">${m}</div>`).join('');
+document.getElementById('title').textContent=cur;
+const v=document.getElementById('view');const low=products.filter(p=>p.stock<p.safety);
+if(curMode==='user'&&cur==='대시보드')v.innerHTML=`<div class="cards"><div class="card">주문 중<br><b>2건</b></div><div class="card">찜한 상품<br><b>2개</b></div><div class="card">라이브<br><b>2개 방송 중</b></div><div class="card">이벤트<br><b>3개</b></div></div><h3>추천 상품</h3><div class="cards">${products.slice(0,3).map(p=>`<div class="card">${p.name}<br>${won(p.price)}</div>`).join('')}</div>`;
+else if(cur==='대시보드')v.innerHTML=`<div class="cards">
+<div class="card">오늘 매출<br><b>${won(486000)}</b></div><div class="card">주문<br><b>${orders.length}건</b></div>
+<div class="card">재고 부족<br><b>${low.length}개</b></div><div class="card">상품<br><b>${products.length}종</b></div></div>
+<h3>재고 부족</h3>${table(['상품','재고','안전재고'],low.map(p=>`<tr><td>${p.name}</td><td>${p.stock}</td><td>${p.safety}</td></tr>`))}`;
+else if(curMode==='user'&&cur==='상품')v.innerHTML=`<div style="display:flex;gap:14px;overflow-x:auto;margin-bottom:18px">${events.map(e=>`<div class="card" style="min-width:280px;background:${e.color};color:#fff"><b>${e.title}</b><br>${e.desc}<br>${e.period}</div>`).join('')}</div><div class="cards">${products.map(p=>`<div class="card"><div style="height:90px;background:lightgray;display:flex;align-items:center;justify-content:center;font-size:34px">💡</div><b>${p.name}</b><br>${p.brand} · ${p.cat}<br>${won(p.price)} · 재고 ${p.stock}<br><button class="act" onclick="cart.push('${p.name}');alert('장바구니: '+cart.join(', '))">담기</button></div>`).join('')}</div>`;
+else if(cur==='라이브')v.innerHTML=`<div class="cards">${lives.map(l=>`<div class="card"><div style="height:130px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center">▶ 미리보기</div><b>${l.title}</b><br>${l.host} · ${l.state}${l.viewers?' · 시청 '+l.viewers:''}<br><button class="act" onclick="watchLive('${l.title}')">시청하기</button></div>`).join('')}</div>`;
+else if(cur==='이벤트')v.innerHTML=`<div style="display:flex;gap:14px;overflow-x:auto">${events.map(e=>`<div class="card" style="min-width:300px;background:${e.color};color:#fff"><b>${e.title}</b><br>${e.desc}<br>${e.period}</div>`).join('')}</div>`;
+else if(cur==='이벤트 관리')v.innerHTML=table(['이벤트','내용','기간',''],events.map((e,i)=>`<tr><td>${e.title}</td><td>${e.desc}</td><td>${e.period}</td><td><button class="ghost act" onclick="alert('수정 (샘플)')">수정</button></td></tr>`))+`<p><button class="act" onclick="alert('이벤트 추가 (샘플)')">이벤트 추가</button></p>`;
+else if(cur==='상품'||cur==='재고')v.innerHTML=`<p><input id="s" placeholder="검색" oninput="filterP(this.value)"></p><div id="plist">${plist(products)}</div>`;
+else if(cur==='판매')v.innerHTML=table(['상품','수량','금액'],products.slice(0,4).map((p,i)=>`<tr><td>${p.name}</td><td>${(i+2)*7}</td><td>${won(p.price*(i+2)*7)}</td></tr>`));
+else if(cur==='발주/입고')v.innerHTML=table(['상품','추천 발주량','상태'],low.map(p=>`<tr><td>${p.name}</td><td>${p.safety-p.stock+40}</td><td><button class="act" onclick="alert('발주 승인됨 (샘플)')">승인</button></td></tr>`));
+else if(cur==='주문'||cur==='주문/배송 조회')v.innerHTML=table(['주문번호','내용','상태','금액',''],orders.map((o,i)=>`<tr><td>${o.no}</td><td>${o.item}</td><td>${o.state}</td><td>${won(o.total)}</td><td>${curMode==='admin'?`<button class="ghost act" onclick="orders[${i}].state='준비 중';render()">준비</button>`:''}</td></tr>`));
+else if(cur==='수요예측')v.innerHTML=table(['상품','7일 예측','추천 발주량','모델'],products.map((p,i)=>`<tr><td>${p.name}</td><td>${40+i*13}</td><td>${Math.max(0,40+i*13+p.safety-p.stock)}</td><td>${i%2?'이동평균':'LSTM'}</td></tr>`));
+else if(cur==='고객센터'||cur==='고객문의')v.innerHTML=`<div class="box"><p>문의: 방수 조명 설치 방법 알려주세요.</p><p>답변: MD 문서(설치 방법) 기준으로 안내합니다.</p><button class="act" onclick="alert('답변 등록됨 (샘플)')">답변 등록</button></div>`;
+else if(cur==='모니터링')v.innerHTML=`<div style="background:#111;color:#7CFC00;font-family:monospace;padding:16px;height:420px;overflow:auto" id="consoleLog">[메인 서버] Spring Boot · JDK 25 시작됨 :8080<br>[AI 서버] FastAPI · Python 3.12 시작됨 :8001<br>[데이터] MySQL 8.0 neon_inventory 연결됨<br>[벡터 DB] Chroma 1.5.9 MD 문서 임베딩 완료<br>[Ollama] Qwen 모델 로드됨<br>[라이브] MediaMTX (Go) RTMP :1935 대기 중<br>[모니터링] 서버 상태 정상</div>`;
+else if(cur==='설정')v.innerHTML=`<div class="box">예측 기간 <input value="7" size="3">일 · 자동 실행 <select><option>끔</option><option>켬</option></select> <button class="act" onclick="alert('저장됨 (샘플)')">저장</button></div>`;
+else if(cur==='상품추천')v.innerHTML=`<div class="cards">${products.filter(p=>p.cat==='조명').map(p=>`<div class="card"><b>${p.name}</b><br>${won(p.price)} · 재고 ${p.stock}<br>욕실·습한 곳 추천</div>`).join('')}</div>`;
+else if(cur==='리뷰')v.innerHTML=table(['상품','평점','내용'],[['LED 전구 9W','★★★★★','밝아요'],['방수 조명 IP65','★★★★☆','설치 쉬움']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`));
+else if(cur==='찜한 상품')v.innerHTML=`<div class="cards">${products.slice(0,2).map(p=>`<div class="card">${p.name}<br>${won(p.price)}</div>`).join('')}</div>`;
+else if(cur==='프로필')v.innerHTML=`<div class="box">이름: 손님<br>연락처: 010-0000-0000</div>`;
+else if(cur==='구독 관리')v.innerHTML=`<div class="box">정기배송: LED 전구 9W 매월 1일 <button class="ghost act" onclick="alert('해지됨 (샘플)')">해지</button></div>`;
+else v.innerHTML='<div class="box">준비 중</div>';
+}
+function plist(list){return table(['상품','분류','브랜드','재고','가격','위치',''],list.map(p=>`<tr><td>${p.name}</td><td>${p.cat}</td><td>${p.brand}</td><td>${p.stock}</td><td>${won(p.price)}</td><td>${p.loc}</td><td>${curMode==='user'?`<button class="act" onclick="cart.push('${p.name}');alert('장바구니: '+cart.join(', '))">담기</button>`:''}</td></tr>`));}
+function filterP(q){document.getElementById('plist').innerHTML=plist(products.filter(p=>p.name.includes(q)||p.cat.includes(q)));}
+function watchLive(title){document.getElementById('title').textContent=title;
+document.getElementById('view').innerHTML=`<div style="display:grid;grid-template-columns:1fr 300px;gap:14px"><video autoplay muted loop playsinline style="width:100%;height:420px;background:#111" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video><div class="box"><b>실시간 채팅</b><div id="livechat" style="height:320px;overflow:auto"><p>시청자1: 안녕하세요</p><p>시청자2: 가격 궁금해요</p></div><div><button class="ghost act reactBtn" onclick="emojiPop()">❤️</button> <button class="ghost act" onclick="emojiPop()">👍</button> <button class="ghost act" onclick="emojiPop()">🔥</button></div><form onsubmit="return liveAsk(event)"><input id="lq" placeholder="채팅 입력" style="width:70%"><button class="act">전송</button></form></div></div>`;}
+function liveAsk(e){e.preventDefault();const q=document.getElementById('lq');document.getElementById('livechat').innerHTML+=`<p><b>나:</b> ${q.value}</p>`;emojiPop();q.value='';return false;}
+function emojiPop(){const s=document.createElement('div');s.textContent=['❤️','👍','🔥','💡'][Math.floor(Math.random()*4)];s.style.cssText='position:fixed;right:340px;bottom:120px;font-size:34px;transition:all 1.2s;z-index:99';document.body.appendChild(s);requestAnimationFrame(()=>{s.style.bottom='320px';s.style.opacity='0';});setTimeout(()=>s.remove(),1300);}
+function ask(e){e.preventDefault();const q=document.getElementById('q').value;const m=document.getElementById('msgs');
+m.innerHTML+=`<p><b>나:</b> ${q}</p>`;
+const p=products.find(x=>q.includes(x.name.split(' ')[0])||q.includes(x.cat));
+m.innerHTML+=`<p><b>챗봇:</b> ${p?p.name+' 재고 '+p.stock+'개, '+won(p.price)+'입니다.':'MD 문서에서 찾지 못했어요. 고객문의로 남겨주세요.'}</p>`;
+document.getElementById('q').value='';m.scrollTop=m.scrollHeight;return false;}
+function tick(){const d=new Date(),h=d.getHours(),ap=h<12?'오전':'오후';
+document.getElementById('clock').innerHTML=ap+' '+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+'<br>'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+tick();setInterval(tick,1000);render();if(window.self!==window.top)document.querySelector('footer').style.display='none';
+</script></body></html>
