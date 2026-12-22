@@ -68,14 +68,14 @@ body{background:url(https://images.pexels.com/photos/414648/pexels-photo-414648.
 <body>
 <div class="layout">
 <main>
-<section class="panel on" id="p0"><div class="arch"><div class="win-title"><span style="padding:0">📄</span><span style="margin-left:2px;padding:0">설계문서</span><span class="min" onclick="this.closest('.arch').classList.remove('show')">─</span><span>▢</span><span class="close" id="archClose" onclick="this.closest('.arch').classList.remove('show')">✕</span></div>
+<section class="panel on" id="p0"><div class="arch"><div class="win-title"><span style="padding:0;cursor:pointer" ondblclick="this.closest('.arch').classList.remove('show');document.getElementById('task-design').style.display='none'">📄</span><span style="margin-left:2px;padding:0">설계문서</span><span class="min" onclick="this.closest('.arch').classList.remove('show')">─</span><span>▢</span><span class="close" id="archClose" onclick="this.closest('.arch').classList.remove('show')">✕</span></div>
 <svg viewBox="0 0 1140 790" style="width:100%;height:auto" role="img" aria-label="NEON 구조와 흐름">
 <g font-size="19" fill="#111" text-anchor="middle" font-family="'Poor Story',sans-serif">
-<rect class="dark" x="40" y="10" width="340" height="122" fill="#111" stroke="#111"/>
-<text x="210" y="40" font-weight="bold" font-size="22" fill="#fff">관리자 화면</text>
-<text x="210" y="68" font-size="17" fill="#fff">대시보드 · 상품 · 재고</text>
-<text x="210" y="90" font-size="17" fill="#fff">판매 · 발주/입고 · 주문</text>
-<text x="210" y="112" font-size="17" fill="#fff">수요예측 · 고객센터 · 이벤트 · 설정</text>
+<rect x="40" y="10" width="340" height="122" fill="#fff" stroke="#111"/>
+<text x="210" y="40" font-weight="bold" font-size="22" >관리자 화면</text>
+<text x="210" y="68" font-size="17" >대시보드 · 상품 · 재고</text>
+<text x="210" y="90" font-size="17" >판매 · 발주/입고 · 주문</text>
+<text x="210" y="112" font-size="17" >수요예측 · 고객센터 · 이벤트 · 설정</text>
 <rect x="410" y="10" width="340" height="122" fill="#fff" stroke="#111"/>
 <text x="580" y="40" font-weight="bold" font-size="22">사용자 화면</text>
 <text x="580" y="68" font-size="17">상품 · 이벤트 · 라이브 · 상품추천</text>
@@ -93,9 +93,9 @@ body{background:url(https://images.pexels.com/photos/414648/pexels-photo-414648.
 <text x="950" y="296" font-size="19">수요예측 (LSTM)</text>
 <text x="950" y="320" font-size="19">챗봇 · 상품추천</text>
 <text x="950" y="344" font-size="13">[pip: fastapi uvicorn torch chromadb ollama]</text>
-<rect class="dark" x="40" y="440" width="340" height="130" fill="#111" stroke="#111"/>
-<text x="210" y="492" font-weight="bold" font-size="22" fill="#fff">모니터링</text>
-<text x="210" y="522" font-size="17" fill="#fff">서버 상태 · 로그 · 알림</text>
+<rect x="40" y="440" width="340" height="130" fill="#fff" stroke="#111"/>
+<text x="210" y="492" font-weight="bold" font-size="22" >모니터링</text>
+<text x="210" y="522" font-size="17" >서버 상태 · 로그 · 알림</text>
 <rect x="410" y="440" width="340" height="130" fill="#fff" stroke="#111"/>
 <text x="580" y="490" font-weight="bold" font-size="22">데이터 (MySQL 8.0)</text>
 <text x="580" y="520" font-size="19">상품 · 재고 · 판매 · 발주</text>
@@ -152,11 +152,11 @@ addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();scale=Math.
 <div class="detail-overlay" id="detail"><div class="detail-card"><h2 id="detail-title"></h2><p id="detail-body"></p><p style="color:#888;font-size:15px">ESC 또는 뒤로가기</p></div></div>
 <script>
 const details={
-'관리자 화면':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">대시보드<br>카테고리<br>상품 관리<br>탭 관리<br>방송 관리<br>재고<br>판매<br>발주/입고<br>주문<br>수요예측<br>고객센터<br>이벤트 관리<br>설정</div><div>오늘 매출 · 재고 부족 · 주문 현황<br>카테고리 편집 · 공개 여부<br>상품 목록 편집 · 공개 상품만 사용자 노출<br>사용자 탭 구성 · 순서 · 공개<br>방송 시작 · 미리보기 · 시청자 · 채팅 관리<br>재고 현황 / 판매 기록<br>발주 · 입고 처리 / 온라인 주문 관리<br>수요예측 결과 · 추천 발주량<br>고객문의 · 리뷰 관리</div></div>',
-'사용자 화면':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">상품<br>이벤트<br>상품추천<br>주문/배송 조회<br>리뷰<br>찜한 상품<br>고객문의<br>프로필<br>구독 관리</div><div>상품 목록 · 검색 · 장바구니<br>AI 상품추천 (RAG)<br>주문 상태 · 배송 조회 · 환불 신청<br>내 리뷰 · 찜 목록<br>고객문의 · 챗봇 상담</div></div>',
-'메인 서버 (Spring Boot · JDK 25)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">인증<br>상품·재고<br>판매·발주<br>주문<br>고객관리</div><div>JWT 로그인 · 권한<br>재고 차감 · 입출고 기록<br>온라인 주문 · 환불 처리</div></div>',
-'AI 서버 (FastAPI · Python 3.12)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">수요예측<br>챗봇<br>상품추천</div><div>LSTM 예측 · 모델 비교<br>RAG 답변 · 상품추천</div></div>',
-'데이터 (MySQL 8.0)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">상품<br>재고<br>판매<br>발주<br>예측<br>주문</div><div>MySQL 8.0 테이블<br>[CSV 수집] 초기 데이터 적재</div></div>',
+'관리자 화면':'<div style="display:grid;grid-template-columns:190px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px"><b>운영</b><br>&nbsp;&nbsp;&nbsp;대시보드<br><b>상품</b><br>&nbsp;&nbsp;&nbsp;카테고리<br>&nbsp;&nbsp;&nbsp;상품 관리<br><b>재고·판매</b><br>&nbsp;&nbsp;&nbsp;재고<br>&nbsp;&nbsp;&nbsp;판매<br>&nbsp;&nbsp;&nbsp;발주/입고<br>&nbsp;&nbsp;&nbsp;주문<br>&nbsp;&nbsp;&nbsp;수요예측<br><b>방송·콘텐츠</b><br>&nbsp;&nbsp;&nbsp;방송 관리<br>&nbsp;&nbsp;&nbsp;이벤트 관리<br><b>고객</b><br>&nbsp;&nbsp;&nbsp;고객센터<br><b>설정</b><br>&nbsp;&nbsp;&nbsp;설정</div><div><br>오늘 매출 · 재고 부족 · 주문 현황<br><br>카테고리 선택 · 상품 필터<br>상품 목록 편집 · 공개 상품만 사용자 노출<br><br>재고 현황<br>판매 기록<br>발주 · 입고 처리<br>온라인 주문 관리<br>수요예측 결과 · 추천 발주량<br><br>방송 시작 · 더미 비디오 미리보기 · 시청자 · 채팅 관리<br>이벤트 등록 · 수정<br><br>고객문의 · 리뷰 관리<br><br>예측 기간 · 자동 실행 설정</div></div>',
+'사용자 화면':'<div style="display:grid;grid-template-columns:190px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px"><b>홈</b><br>&nbsp;&nbsp;&nbsp;대시보드<br><b>쇼핑</b><br>&nbsp;&nbsp;&nbsp;상품<br>&nbsp;&nbsp;&nbsp;상품추천<br>&nbsp;&nbsp;&nbsp;찜한 상품<br><b>방송·이벤트</b><br>&nbsp;&nbsp;&nbsp;라이브<br>&nbsp;&nbsp;&nbsp;이벤트<br><b>내 정보</b><br>&nbsp;&nbsp;&nbsp;주문/배송 조회<br>&nbsp;&nbsp;&nbsp;리뷰<br>&nbsp;&nbsp;&nbsp;고객문의<br>&nbsp;&nbsp;&nbsp;프로필<br>&nbsp;&nbsp;&nbsp;구독 관리</div><div>주문 · 찜 · 라이브 · 이벤트 요약<br>공개된 카테고리·상품만 표시 · 검색 · 장바구니<br>AI 상품추천 (RAG)<br>라이브 시청 · 실시간 채팅<br>주문 상태 · 배송 조회 · 환불 신청<br>내 리뷰 · 고객문의 · 챗봇 상담</div></div>',
+'메인 서버 (Spring Boot · JDK 25)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">인증<br>상품·재고<br>판매·발주<br>&nbsp;&nbsp;&nbsp;주문<br>고객관리</div><div>JWT 로그인 · 권한<br>재고 차감 · 입출고 기록<br>온라인 주문 · 환불 처리</div></div>',
+'AI 서버 (FastAPI · Python 3.12)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">수요예측<br>챗봇<br>&nbsp;&nbsp;&nbsp;상품추천</div><div>LSTM 예측 · 모델 비교<br>RAG 답변 · 상품추천</div></div>',
+'데이터 (MySQL 8.0)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">상품<br>&nbsp;&nbsp;&nbsp;재고<br>&nbsp;&nbsp;&nbsp;판매<br>발주<br>예측<br>&nbsp;&nbsp;&nbsp;주문</div><div>MySQL 8.0 테이블<br>[CSV 수집] 초기 데이터 적재</div></div>',
 '벡터 DB (Chroma 1.5.9)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">임베딩<br>검색</div><div>MD 문서 임베딩 저장<br>질문과 비슷한 문서 검색</div></div>',
 'MD 문서':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">회사 정보<br>이메일 상담<br>규격서<br>안전수칙</div><div>설치 방법 · 반품/환불 · FAQ<br>MD 파일 여러 개로 나눠 관리</div></div>',
 '라이브 방송':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">다중 방송<br>송출<br>미리보기 시청<br>실시간 채팅<br>녹화</div><div>FFmpeg → RTMP(1935) → MediaMTX<br>브라우저 시청 HLS/WebRTC<br>메인 서버 연동 · broadcast 제어</div></div>',
@@ -196,7 +196,7 @@ document.querySelectorAll('rect').forEach(r=>{
 <script>
 const ctx=document.getElementById('ctx');
 document.querySelector('.desk-icon').addEventListener('contextmenu',e=>{e.preventDefault();ctx.style.display='block';ctx.style.left=e.clientX+'px';ctx.style.top=e.clientY+'px';});
-addEventListener('click',e=>{hideCtx();if(!e.target.closest('.desk-icon'))document.querySelector('.desk-icon').classList.remove('sel');});
+addEventListener('click',e=>{hideCtx();if(!e.target.closest('.desk-icon'))document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));});
 function hideCtx(){ctx.style.display='none';}
 function showProps(){document.getElementById('detail-title').textContent='prototype 속성';
 document.getElementById('detail-body').innerHTML='종류: HTML 문서<br>위치: C:\\workspace\\neon\\prototype.html<br>구성: 관리자 · 사용자 · 라이브 · 이벤트 · 챗봇';
@@ -219,7 +219,7 @@ bar.addEventListener('mousedown',e=>{if(e.target.closest('span'))return;drag=tru
 addEventListener('mousemove',e=>{if(!drag)return;card.style.left=(e.clientX-dx)+'px';card.style.top=(e.clientY-dy)+'px';});
 addEventListener('mouseup',()=>{drag=false;document.querySelector('.proto-card iframe').style.pointerEvents='';});})();
 </script>
-<div class="desk-icon" style="top:130px" ondblclick="document.querySelector('.arch').classList.add('show');document.getElementById('task-design').style.display='inline'"><div class="ic">📄</div><span>설계문서</span></div>
+<div class="desk-icon" style="top:130px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="document.querySelector('.arch').classList.add('show');document.getElementById('task-design').style.display='inline'"><div class="ic">📄</div><span>설계문서</span></div>
 <script>/*archHidden*/</script>
 <div class="ctx-menu" id="bgMenu"><div onclick="setBg('white')">흰 배경 전구</div><div onclick="setBg('black')">검은 배경 전구</div><div onclick="setBg('none')">배경 없음</div></div>
 <script>
@@ -239,5 +239,7 @@ function dragArch(){}
 <div class="ctx-menu" id="taskMenu"><div>작업 표시줄 설정</div></div>
 <script>document.querySelector('.taskbar').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const m=document.getElementById('taskMenu');m.style.display='block';m.style.left=e.clientX+'px';m.style.top=(e.clientY-50)+'px';});
 document.addEventListener('click',()=>document.getElementById('taskMenu').style.display='none');</script>
+<div class="desk-icon svc-icon" style="left:120px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('MySQL')"><div class="ic">🐬</div><span>MySQL</span></div><div class="desk-icon svc-icon" style="left:220px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Chroma')"><div class="ic">🗂️</div><span>Chroma</span></div><div class="desk-icon svc-icon" style="left:320px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Ollama')"><div class="ic">🦙</div><span>Ollama</span></div><div class="desk-icon svc-icon" style="left:420px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Spring Boot')"><div class="ic">🍃</div><span>Spring Boot</span></div><div class="desk-icon svc-icon" style="left:520px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('FastAPI')"><div class="ic">⚡</div><span>FastAPI</span></div><div class="desk-icon svc-icon" style="left:620px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Python')"><div class="ic">🐍</div><span>Python</span></div><div class="desk-icon svc-icon" style="left:720px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Java')"><div class="ic">☕</div><span>Java</span></div><div class="desk-icon svc-icon" style="left:820px;top:20px" onclick="document.querySelectorAll('.desk-icon').forEach(e=>e.classList.remove('sel'));this.classList.add('sel')" ondblclick="openSvc('Git')"><div class="ic">🌿</div><span>Git</span></div><div id="svcWin" style="display:none;position:fixed;left:120px;top:80px;width:420px;background:#fff;border:2px solid #111;z-index:40"><div class="win-title"><span style="padding:0" id="svcTitle"></span><span class="min" onclick="document.getElementById('svcWin').style.display='none'">─</span><span>▢</span><span class="close" onclick="document.getElementById('svcWin').style.display='none'">✕</span></div><p id="svcBody" style="padding:20px"></p></div>
+<script>function openSvc(n){document.getElementById('svcWin').style.display='block';document.getElementById('svcTitle').textContent=n;document.getElementById('svcBody').textContent=n+' 서비스 실행 중 (임시)';}</script>
 </body>
 </html>
