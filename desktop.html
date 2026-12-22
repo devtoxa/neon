@@ -45,7 +45,7 @@ a.card:hover{background:#ecfeff}
 @media(max-width:760px){.layout{flex-direction:column}aside{width:auto;flex:none;height:auto;position:static;border-right:none;border-bottom:1px solid #ddd}.tabs{display:flex;flex-wrap:wrap;gap:6px}.tab{width:auto}main{padding:24px 18px 60px}}
 .logo-float{position:fixed;right:24px;bottom:24px;font-size:28px;font-weight:bold;letter-spacing:3px;color:#111;background:#fff;border:2px solid #111;padding:6px 14px;z-index:10}
 .logo-sub{font-size:12px;letter-spacing:2px;text-align:center;color:#555}
-.detail-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.6);z-index:20}
+.detail-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.6);z-index:60}
 .detail-overlay.open{display:flex}
 .detail-card{background:#fff;border:2px solid #111;padding:32px 40px;width:90vw;max-width:1100px;max-height:90vh;overflow:auto;text-align:center;animation:zoomIn .35s ease}
 @keyframes zoomIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
@@ -152,7 +152,7 @@ addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();scale=Math.
 <div class="detail-overlay" id="detail"><div class="detail-card"><h2 id="detail-title"></h2><p id="detail-body"></p><p style="color:#888;font-size:15px">ESC 또는 뒤로가기</p></div></div>
 <script>
 const details={
-'관리자 화면':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">대시보드<br>상품<br>재고<br>판매<br>발주/입고<br>주문<br>수요예측<br>고객센터<br>이벤트 관리<br>설정</div><div>오늘 매출 · 재고 부족 · 주문 현황<br><br>상품 목록 / 재고 현황 / 판매 기록<br>발주 · 입고 처리 / 온라인 주문 관리<br>수요예측 결과 · 추천 발주량<br>고객문의 · 리뷰 관리</div></div>',
+'관리자 화면':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">대시보드<br>카테고리<br>상품 관리<br>탭 관리<br>방송 관리<br>재고<br>판매<br>발주/입고<br>주문<br>수요예측<br>고객센터<br>이벤트 관리<br>설정</div><div>오늘 매출 · 재고 부족 · 주문 현황<br>카테고리 편집 · 공개 여부<br>상품 목록 편집 · 공개 상품만 사용자 노출<br>사용자 탭 구성 · 순서 · 공개<br>방송 시작 · 미리보기 · 시청자 · 채팅 관리<br>재고 현황 / 판매 기록<br>발주 · 입고 처리 / 온라인 주문 관리<br>수요예측 결과 · 추천 발주량<br>고객문의 · 리뷰 관리</div></div>',
 '사용자 화면':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">상품<br>이벤트<br>상품추천<br>주문/배송 조회<br>리뷰<br>찜한 상품<br>고객문의<br>프로필<br>구독 관리</div><div>상품 목록 · 검색 · 장바구니<br>AI 상품추천 (RAG)<br>주문 상태 · 배송 조회 · 환불 신청<br>내 리뷰 · 찜 목록<br>고객문의 · 챗봇 상담</div></div>',
 '메인 서버 (Spring Boot · JDK 25)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">인증<br>상품·재고<br>판매·발주<br>주문<br>고객관리</div><div>JWT 로그인 · 권한<br>재고 차감 · 입출고 기록<br>온라인 주문 · 환불 처리</div></div>',
 'AI 서버 (FastAPI · Python 3.12)':'<div style="display:grid;grid-template-columns:180px 1fr;gap:16px;text-align:left"><div style="border-right:1px solid #ddd;padding-right:12px">수요예측<br>챗봇<br>상품추천</div><div>LSTM 예측 · 모델 비교<br>RAG 답변 · 상품추천</div></div>',
@@ -209,7 +209,7 @@ function minProto(){closeProto();document.getElementById('task-proto').style.dis
 function restoreProto(){document.getElementById('protoModal').classList.add('open');document.getElementById('task-proto').style.display='inline';document.getElementById('task-proto').style.display='none';}
 function maxProto(){const c=document.getElementById('protoCard');c.style.width=c.style.width==='100vw'?'94vw':'100vw';c.style.height=c.style.height==='100vh'?'92vh':'100vh';}
 </script>
-<div class="start-menu" id="startMenu"><div>설정</div></div>
+<div class="start-menu" id="startMenu"><div>설정</div><div onclick="location.href='index.html'">로그아웃</div></div>
 <script>function toggleStart(){document.getElementById('startMenu').classList.toggle('open');}
 addEventListener('click',e=>{if(!e.target.closest('#startMenu')&&!e.target.closest('.taskbar'))document.getElementById('startMenu').classList.remove('open');});</script>
 <script>
@@ -236,5 +236,8 @@ addEventListener('mousemove',e=>{if(!drag)return;arch.style.left=(e.clientX-dx)+
 addEventListener('mouseup',()=>drag=false);})();
 function dragArch(){}
 </script>
+<div class="ctx-menu" id="taskMenu"><div>작업 표시줄 설정</div></div>
+<script>document.querySelector('.taskbar').addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const m=document.getElementById('taskMenu');m.style.display='block';m.style.left=e.clientX+'px';m.style.top=(e.clientY-50)+'px';});
+document.addEventListener('click',()=>document.getElementById('taskMenu').style.display='none');</script>
 </body>
 </html>
