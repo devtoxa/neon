@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang=ko><head><meta charset=utf-8><title>설계문서</title><link href='https://fonts.googleapis.com/css2?family=Poor+Story&display=swap' rel=stylesheet><style>
+@import url('https://fonts.googleapis.com/css2?family=Poor+Story&display=swap');
+*{box-sizing:border-box}
+html,body{height:100%}body{margin:0;font-family:'Poor Story','Malgun Gothic',sans-serif;color:#111;background:#fff;font-size:25px;line-height:1.6}
+.layout{display:flex;height:100vh}
+aside{width:230px;flex:0 0 230px;border-right:1px solid #ddd;padding:22px 16px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-size:34px;font-weight:bold;letter-spacing:2px;color:#111;text-decoration:none;display:block;margin-bottom:18px}
+.docnav a{display:block;color:#555;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:20px}
+.docnav a:hover{background:#f3f3f3;color:#000}
+.docnav a.on{background:#111;color:#fff}
+.tabs{margin-top:26px;border-top:1px solid #ddd;padding-top:16px}
+.tabs p{margin:0 0 8px;color:#888;font-size:17px}
+.tab{display:block;width:100%;text-align:left;background:none;border:none;font:inherit;font-size:20px;padding:8px 10px;border-radius:8px;cursor:pointer;color:#333}
+.tab:hover{background:#f3f3f3}
+.tab.on{background:#ecfeff;font-weight:bold}
+main{flex:1;width:100%;height:100%;margin:0 auto;padding:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{font-size:34px;line-height:1.3;border-bottom:3px solid #111;padding-bottom:12px;margin:0 0 10px}
+h2{font-size:26px;margin:10px 0 6px}
+.panel{display:none}
+.panel.on{display:block}
+.mermaid{margin:16px 0 28px;overflow-x:auto;text-align:center}
+.mermaid svg{max-width:100%;height:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:16px 0}
+.card{border:2px solid #111;border-radius:14px;padding:16px;text-align:center;color:#111;text-decoration:none}
+.card b{display:block;font-size:25px;margin-bottom:4px}
+.card span{color:#555;font-size:19px}
+a.card:hover{background:#ecfeff}
+.link{text-align:center;font-size:22px;line-height:1.2;color:#555;margin:2px 0 8px}
+.arch{padding:0;margin:0}
+.arch h3{margin:0 0 12px;font-size:24px;letter-spacing:2px}
+.layer{border:1px solid #bbb;border-radius:12px;padding:12px;margin-bottom:10px}
+.layer b{display:block;font-size:24px;margin-bottom:8px}
+.boxes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.boxes span{background:#f3f3f3;border-radius:8px;padding:6px 12px;font-size:19px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .layer{margin-bottom:10px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+@media(max-width:760px){.layout{flex-direction:column}aside{width:auto;flex:none;height:auto;position:static;border-right:none;border-bottom:1px solid #ddd}.tabs{display:flex;flex-wrap:wrap;gap:6px}.tab{width:auto}main{padding:24px 18px 60px}}
+.logo-float{position:fixed;right:24px;bottom:24px;font-size:28px;font-weight:bold;letter-spacing:3px;color:#111;background:#fff;border:2px solid #111;padding:6px 14px;z-index:10}
+.logo-sub{font-size:12px;letter-spacing:2px;text-align:center;color:#555}
+.detail-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.6);z-index:60}
+.detail-overlay.open{display:flex}
+.detail-card{background:#fff;border:2px solid #111;padding:32px 40px;width:90vw;max-width:1100px;max-height:90vh;overflow:auto;text-align:center;animation:zoomIn .35s ease}
+@keyframes zoomIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.detail-card h2{margin:0 0 12px}
+rect{cursor:pointer}text{pointer-events:none}rect:hover{fill:#111}rect:hover+text{fill:#fff}rect.dark:hover{fill:#fff}rect.dark:hover+text{fill:#111}
+.taskbar{position:fixed;left:0;right:0;bottom:0;height:44px;background:rgba(240,240,240,.9);border-top:1px solid #ccc;display:flex;align-items:center;gap:16px;padding:0 16px 0 0;z-index:5;font-size:15px}
+.desk-icon{position:fixed;left:20px;top:20px;padding:8px 4px;width:84px;text-align:center;cursor:pointer;z-index:6}.desk-icon .ic{font-size:40px;padding:0;line-height:1}.desk-icon span{font-size:15px}
+.desk-icon.sel{background:rgba(0,120,215,.25);outline:1px solid #0078d7}
+.ctx-menu{color:#111;font-size:14px;position:fixed;background:#fff;border:1px solid #999;box-shadow:2px 2px 8px rgba(0,0,0,.2);z-index:50;display:none;min-width:160px}.ctx-menu div{padding:5px 10px;cursor:pointer}.ctx-menu div:hover{background:#0078d7;color:#fff}
+.proto-modal{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:flex-start;padding:12px;background:rgba(255,255,255,.6);z-index:40}.proto-modal.open{display:flex}.proto-card{width:94vw;height:92vh;resize:both;overflow:hidden;background:#fff;border:2px solid #111;animation:zoomIn .35s ease}.proto-card iframe{width:100%;height:100%;border:0}
+.win-title{height:36px;background:#111;color:#fff;display:flex;align-items:center;padding:0 12px;gap:8px}.win-title span{cursor:pointer;padding:6px 14px;font-size:13px}.win-title .min{margin-left:auto}.win-title span:hover{background:transparent}.win-title .close:hover{background:#e81123}.proto-card{display:flex;flex-direction:column}.proto-card iframe{flex:1}
+.start-menu{font-size:14px;position:fixed;left:0;bottom:44px;width:170px;background:#111;color:#fff;display:none;z-index:60;padding:12px}.start-menu.open{display:block}.start-menu div{padding:9px 10px;cursor:pointer}.start-menu div:hover{background:#333}
+.win-grad{height:0.5px;background:linear-gradient(90deg,#fff,#bbb,#fff,#bbb,#fff);background-size:200% 100%;animation:gradMove 3s linear infinite}@keyframes gradMove{from{background-position:0 0}to{background-position:200% 0}}
+.arch{display:none}.arch.show{resize:both;overflow:hidden;display:flex;flex-direction:column;position:fixed;left:60px;top:40px;width:80vw;background:#fff;border:2px solid #111;z-index:30;height:85vh;overflow:hidden}.arch svg{overflow:auto;flex:1;width:100%;height:100%}
+body{background:url(https://images.pexels.com/photos/414648/pexels-photo-414648.jpeg) center/cover fixed}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#111}::-webkit-scrollbar-track{background:#eee}
+body{margin:0;font-family:'Poor Story',sans-serif;background:#fff}.arch{position:static!important;display:block!important;width:100%!important;height:auto!important}</style></head><body><div class="arch">
+<svg viewBox="0 0 1140 790" style="width:100%;height:auto" role="img" aria-label="NEON 구조와 흐름">
+<g font-size="19" fill="#111" text-anchor="middle" font-family="'Poor Story',sans-serif">
+<rect x="40" y="10" width="340" height="122" fill="#fff" stroke="#111"/>
+<text x="210" y="40" font-weight="bold" font-size="22" >관리자 화면</text>
+<text x="210" y="68" font-size="17" >대시보드 · 상품 · 재고</text>
+<text x="210" y="90" font-size="17" >판매 · 발주 · 입고</text>
+<text x="210" y="112" font-size="17" >수요예측 · 고객센터 · 이벤트 · 설정</text>
+<rect x="410" y="10" width="340" height="122" fill="#fff" stroke="#111"/>
+<text x="580" y="40" font-weight="bold" font-size="22">사용자 화면</text>
+<text x="580" y="68" font-size="17">상품 · 이벤트 · 라이브 · 상품추천</text>
+<text x="580" y="90" font-size="17">주문/배송 조회 · 리뷰 · 찜한 상품</text>
+<text x="580" y="112" font-size="17">고객문의 · 프로필 · 구독 관리</text>
+<rect x="40" y="240" width="340" height="110" fill="#fff" stroke="#111"/>
+<text x="210" y="286" font-weight="bold" font-size="22">라이브 방송</text>
+<text x="210" y="316" font-size="16">FFmpeg · RTMP · MediaMTX (Go) · 실시간 채팅</text>
+<rect x="410" y="240" width="340" height="110" fill="#fff" stroke="#111"/>
+<text x="580" y="276" font-weight="bold" font-size="22">메인 서버 (Spring Boot · JDK 25)</text>
+<text x="580" y="306" font-size="19">로그인 확인 · 상품·재고</text>
+<text x="580" y="332" font-size="19">판매 기록 · 발주·입고</text>
+<rect x="800" y="220" width="300" height="150" fill="#fff" stroke="#111"/>
+<text x="950" y="266" font-weight="bold" font-size="20">AI 서버 (FastAPI · Python 3.12)</text>
+<text x="950" y="296" font-size="19">수요예측 (LSTM)</text>
+<text x="950" y="320" font-size="19">챗봇 · 상품추천</text>
+<text x="950" y="344" font-size="13">[pip: fastapi uvicorn torch chromadb ollama]</text>
+<rect x="40" y="440" width="340" height="130" fill="#fff" stroke="#111"/>
+<text x="210" y="492" font-weight="bold" font-size="22" >모니터링</text>
+<text x="210" y="522" font-size="17" >서버 상태 · 로그 · 알림</text>
+<rect x="410" y="440" width="340" height="130" fill="#fff" stroke="#111"/>
+<text x="580" y="490" font-weight="bold" font-size="22">데이터 (MySQL 8.0)</text>
+<text x="580" y="520" font-size="19">상품 · 재고 · 판매 · 발주</text>
+<text x="580" y="548" font-size="19">예측 · 주문 [CSV 수집]</text>
+<rect x="800" y="440" width="300" height="130" fill="#fff" stroke="#111"/>
+<text x="950" y="492" font-weight="bold" font-size="22">벡터 DB (Chroma 1.5.9)</text>
+<text x="950" y="522" font-size="19">MD 문서 임베딩</text>
+<rect x="40" y="600" width="340" height="115" fill="#fff" stroke="#111"/><text x="210" y="642" font-weight="bold" font-size="22">소스코드 관리 (Git)</text><text x="210" y="672" font-size="19">버전 관리 · 이력</text>
+<rect x="410" y="600" width="340" height="115" fill="#fff" stroke="#111"/>
+<text x="580" y="642" font-weight="bold" font-size="22">MD 문서</text>
+<text x="580" y="672" font-size="19">회사 정보 · 이메일 상담 · 규격서</text>
+<text x="580" y="694" font-size="17">안전수칙 · 설치 방법 · 반품/환불 · FAQ</text>
+<rect x="800" y="600" width="300" height="110" fill="#fff" stroke="#111"/>
+<text x="950" y="642" font-weight="bold" font-size="22">Ollama (로컬)</text>
+<text x="950" y="672" font-size="19">Qwen 모델 실행</text>
+</g>
+<g stroke="#555" stroke-width="1.2" fill="none">
+<path d="M210 132 L210 186 L500 186 L500 240"/>
+<path d="M580 132 L580 240"/>
+<path d="M380 295 L410 295"/>
+<path d="M750 295 L800 295"/>
+<path d="M580 350 L580 440"/>
+<path d="M950 370 L950 440"/>
+<path d="M950 570 L950 600"/>
+<path d="M750 655 L800 655"/>
+</g>
+</svg>
+</div>
+<script>
+let scale=1;const arch=document.querySelector('.arch');
+addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();scale=Math.min(3,Math.max(.3,scale*(e.deltaY<0?1.1:.9)));arch.style.transform=`scale(${scale})`;},{passive:false});
+</script></body></html>
